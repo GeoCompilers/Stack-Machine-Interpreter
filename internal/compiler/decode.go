@@ -163,7 +163,7 @@ func decodeStatement(data json.RawMessage) (statement, error) {
 			value, err := decodeExpression(payload)
 			return writeStatement{value: value}, err
 		case "switch":
-			return nil, fmt.Errorf("AST: switch is supported only by the AST interpreter")
+			return decodeSwitch(payload)
 		case "set", "assn", "seq", "if", "while", "do":
 		default:
 			return nil, fmt.Errorf("AST: unknown statement %q", kind)
@@ -240,4 +240,44 @@ func decodeStatement(data json.RawMessage) (statement, error) {
 		}
 	}
 	panic("unreachable")
+}
+
+func decodeSwitch(data json.RawMessage) (statement, error) {
+	f, err := object(data)
+	if err != nil {
+		return nil, err
+	}
+	if err := f.require("scrutinee", "branches"); err != nil {
+		return nil, err
+	}
+	value, err := decodeExpression(f["scrutinee"])
+	if err != nil {
+		return nil, err
+	}
+	raw, err := scalar[[]json.RawMessage](f["branches"])
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("AST: switch requires at least one branch")
+	}
+	branches := make([]switchBranch, len(raw))
+	for i, item := range raw {
+		branch, err := object(item)
+		if err != nil {
+			return nil, err
+		}
+		if err := branch.require("pattern", "branch"); err != nil {
+			return nil, err
+		}
+		branches[i].pattern, err = runtime.DecodePattern(branch["pattern"])
+		if err != nil {
+			return nil, err
+		}
+		branches[i].body, err = decodeStatement(branch["branch"])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return switchStatement{value: value, branches: branches}, nil
 }

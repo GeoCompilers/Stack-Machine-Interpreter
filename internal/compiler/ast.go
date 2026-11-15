@@ -1,5 +1,7 @@
 package compiler
 
+import "stack-machine-interpreter/internal/runtime"
+
 type expression interface{ expressionNode() }
 
 type literalExpression struct{ value int32 }
@@ -51,6 +53,14 @@ type ifStatement struct {
 }
 type blockStatement struct{ statements []statement }
 type skipStatement struct{}
+type switchStatement struct {
+	value    expression
+	branches []switchBranch
+}
+type switchBranch struct {
+	pattern *runtime.Pattern
+	body    statement
+}
 
 func (readStatement) statementNode()       {}
 func (writeStatement) statementNode()      {}
@@ -61,3 +71,4 @@ func (doStatement) statementNode()         {}
 func (ifStatement) statementNode()         {}
 func (blockStatement) statementNode()      {}
 func (skipStatement) statementNode()       {}
+func (switchStatement) statementNode()     {}

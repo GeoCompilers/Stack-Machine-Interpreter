@@ -3,6 +3,8 @@ package compiler
 import (
 	"encoding/json"
 	"fmt"
+
+	"stack-machine-interpreter/internal/stackmachine"
 )
 
 func Compile(programJSON []byte) ([]byte, error) {
@@ -24,4 +26,12 @@ func Compile(programJSON []byte) ([]byte, error) {
 		return nil, fmt.Errorf("encode program: %w", err)
 	}
 	return append(result, '\n'), nil
+}
+
+func CompileListing(programJSON []byte) ([]byte, error) {
+	code, err := Compile(programJSON)
+	if err != nil {
+		return nil, err
+	}
+	return stackmachine.Listing(code)
 }

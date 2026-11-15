@@ -49,13 +49,42 @@ func TestCLICompilesASTToExecutableInstructions(t *testing.T) {
 
 func TestCLIPreservesOutputOnInvalidAST(t *testing.T) {
 	for _, ast := range []string{`{write(1);}`, `{"write":null}`, `{"write":{"string":null}}`} {
-		code := fixture(t, "program.json", ast)
-		target := fixture(t, "code.json", "preserved")
-		status, out, diagnostic := call("-code", code, "-output", target)
-		data, err := os.ReadFile(target)
-		if status != 1 || out != "" || diagnostic == "" || err != nil || string(data) != "preserved" {
-			t.Fatalf("AST=%s: status=%d out=%q stderr=%q file=%q err=%v", ast, status, out, diagnostic, data, err)
+		for _, format := range []string{"json", "text"} {
+			code := fixture(t, "program.json", ast)
+			target := fixture(t, "code.json", "preserved")
+			status, out, diagnostic := call("-code", code, "-output", target, "-format", format)
+			data, err := os.ReadFile(target)
+			if status != 1 || out != "" || diagnostic == "" || err != nil || string(data) != "preserved" {
+				t.Fatalf("AST=%s: status=%d out=%q stderr=%q file=%q err=%v", ast, status, out, diagnostic, data, err)
+			}
 		}
+	}
+}
+
+func TestCLIListing(t *testing.T) {
+	ast := fixture(t, "program.json", `{"write":{"binop":"+","left":{"const":1},"right":{"const":2}}}`)
+	status, out, diagnostic := call("-code", ast, "-format", "text")
+	if status != 0 || diagnostic != "" || !strings.Contains(out, "CONST 1                         --   1") ||
+		!strings.Contains(out, "CONST 2                         --   2") || !strings.Contains(out, "BINOP \"+\"                       --   1") ||
+		!strings.Contains(out, "WRITE                           --   0") {
+		t.Fatalf("status=%d out=%q stderr=%q", status, out, diagnostic)
+	}
+	target := fixture(t, "listing.txt", "preserved")
+	status, stdout, diagnostic := call("-code", ast, "-format", "text", "-output", target)
+	data, err := os.ReadFile(target)
+	if status != 0 || stdout != "" || diagnostic != "" || err != nil || string(data) != out {
+		t.Fatalf("status=%d out=%q stderr=%q file=%q err=%v", status, stdout, diagnostic, data, err)
+	}
+	for _, format := range []string{"", "invalid", "TEXT"} {
+		status, stdout, diagnostic = call("-code", ast, "-format", format, "-output", target)
+		data, err = os.ReadFile(target)
+		if status != 1 || stdout != "" || !strings.Contains(diagnostic, "format must be json or text") || err != nil || string(data) != out {
+			t.Fatalf("invalid format %q: status=%d out=%q stderr=%q file=%q", format, status, stdout, diagnostic, data)
+		}
+	}
+	var errors bytes.Buffer
+	if status := run([]string{"-code", ast, "-format", "text"}, failingWriter{}, &errors); status != 1 {
+		t.Fatalf("text writer failure status=%d", status)
 	}
 }
 

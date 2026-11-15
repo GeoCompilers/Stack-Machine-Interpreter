@@ -26,6 +26,7 @@ type testCase struct {
 	Input      string          `json:"input"`
 	Output     string          `json:"output"`
 	Error      string          `json:"error,omitempty"`
+	Diagnostic string          `json:"-"`
 }
 
 func fixturePath(tc testCase, name string) string {
@@ -194,7 +195,7 @@ func interpreter(t *testing.T) string {
 		return absolute
 	}
 	if _, err := os.Stat(filepath.Join("..", "cmd", "sm")); err != nil {
-		t.Fatal("Go interpreter is not implemented yet: add cmd/sm (CLI: -code FILE -input FILE, or two positional paths), or set SM_BIN to an executable. Use make test-cases / make test-reference to check fixtures independently.")
+		t.Fatal("Go interpreter is not implemented yet: add cmd/sm (CLI: -code FILE -input FILE, or two positional paths), or set SM_BIN to an executable. Use make test-cases / make test-fixtures to check fixtures independently.")
 	}
 	binary := filepath.Join(t.TempDir(), "sm")
 	if runtime.GOOS == "windows" {
@@ -212,8 +213,19 @@ func interpreter(t *testing.T) string {
 
 func TestInterpreter(t *testing.T) {
 	cases := loadCases(t)
+	data, err := os.ReadFile("testdata/verification_expectations.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var verificationErrors map[string]string
+	if err := json.Unmarshal(data, &verificationErrors); err != nil {
+		t.Fatal(err)
+	}
 	binary := interpreter(t)
 	for _, tc := range cases {
+		if diagnostic, ok := verificationErrors[tc.Name]; ok {
+			tc.Error, tc.Diagnostic = "invalid_program", diagnostic
+		}
 		t.Run(tc.Name, func(t *testing.T) {
 			for _, style := range []string{"flags", "positional"} {
 				t.Run(style, func(t *testing.T) { runCase(t, binary, tc, style) })
@@ -254,6 +266,9 @@ func runCase(t *testing.T, binary string, tc testCase, style string) {
 		}
 		if strings.Contains(stderr.String(), "panic:") || strings.Contains(stderr.String(), "fatal error:") {
 			t.Fatalf("unhandled Go failure instead of a diagnostic: %s", stderr.String())
+		}
+		if tc.Diagnostic != "" && !strings.Contains(stderr.String(), tc.Diagnostic) {
+			t.Fatalf("expected verifier diagnostic %q, got %q", tc.Diagnostic, stderr.String())
 		}
 		return
 	}

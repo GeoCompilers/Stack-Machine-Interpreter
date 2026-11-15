@@ -75,6 +75,8 @@ func (g *generator) compileStatement(node statement, exitLabel string) (bool, er
 		return g.compileIf(value, exitLabel)
 	case blockStatement:
 		return g.compileBlock(value, exitLabel)
+	case switchStatement:
+		return false, g.compileSwitch(value)
 	case skipStatement:
 	default:
 		return false, fmt.Errorf("internal compiler error: unsupported statement %T", node)

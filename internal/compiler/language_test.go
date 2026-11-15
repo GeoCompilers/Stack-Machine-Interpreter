@@ -35,16 +35,17 @@ func TestSharedLanguageReference(t *testing.T) {
 			code, err := compiler.Compile(tc.Program)
 			if tc.InterpreterOnly {
 				switches++
-				if err == nil || code != nil || !strings.Contains(err.Error(), "switch is supported only by the AST interpreter") {
-					t.Fatalf("compiler accepted switch: %s / %v", code, err)
-				}
-				return
+			} else {
+				shared++
 			}
-			shared++
 			if err != nil {
 				t.Fatal(err)
 			}
-			for name, instructions := range map[string][]byte{"compiled": code, "reference": tc.Instructions} {
+			paths := map[string][]byte{"compiled": code}
+			if !tc.InterpreterOnly {
+				paths["reference"] = tc.Instructions
+			}
+			for name, instructions := range paths {
 				t.Run(name, func(t *testing.T) {
 					machine, err := stackmachine.NewStackMachine(instructions)
 					if err != nil {

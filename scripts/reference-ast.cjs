@@ -1,14 +1,19 @@
+// Обслуживает команды Make: получает AST через референс, запускает наши программы и сохраняет результаты.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const vm = require('node:vm');
 const {spawnSync} = require('node:child_process');
+const {loadBundle, saveFile} = require('./reference-bundle.cjs');
+const {ensureStack, runReference} = require('./reference-runner.cjs');
 
 const root = path.resolve(__dirname, '..');
 const image = process.env.REFERENCE_IMAGE || 'dboulytchev/pl-platforms@sha256:14acc7b02e71c0a9c69e4bfe9a0aed57e8e2e7e3c0bc6b75131cd489fd66e1dd';
 const platform = process.env.REFERENCE_PLATFORM || 'linux/amd64';
-const backend = process.env.REFERENCE || 'docker';
+const backend = process.env.REFERENCE || 'web';
 const docker = process.env.DOCKER || 'docker';
+const defaultReference = path.join(root, '.cache/L0-switch-sm.js');
+const referenceURL = 'https://raw.githubusercontent.com/dboulytchev/dboulytchev.github.io/6c8a9e3f7532dbf5fe9aa98775422d15cb153095/L0.js';
+const referenceHash = '818789915c149d7a615ff1bc69dbc396f1027a4ac6cf9a82809784e338823378';
 
 function required(name) {
   const value = process.env[name];
@@ -22,7 +27,7 @@ function execute(command, args, options = {}) {
   });
   if (result.error) throw new Error(`${command}: ${result.error.message}`);
   if (result.status !== 0) {
-    const error = new Error((result.stderr || '').trim() || `${command} exited with ${result.status ?? result.signal}`);
+    const error = new Error(String(result.stderr || '').trim() || `${command} exited with ${result.status ?? result.signal}`);
     error.reported = options.stdio === 'inherit' || (Array.isArray(options.stdio) && options.stdio[2] === 2);
     error.status = result.status;
     throw error;
@@ -44,34 +49,19 @@ function fromDocker(source) {
   return result.stdout;
 }
 
+function webBundle(refresh = false) {
+  const filename = process.env.REFERENCE_JS || defaultReference;
+  if (!refresh && path.resolve(filename) !== defaultReference) return fs.readFileSync(filename, 'utf8');
+  return loadBundle(filename, {
+    sha256: referenceHash, refresh,
+    download: () => execute('curl', ['-fLsS', '--max-time', '30', referenceURL], {encoding: null}).stdout,
+  }).toString('utf8');
+}
+
 function fromWeb(source) {
-  const filename = process.env.REFERENCE_JS || path.join(root, '.cache/L0.js');
-  const bundle = fs.readFileSync(filename, 'utf8');
-  const elements = Object.fromEntries(['title', 'input', 'output', 'message', 'args', 'res', 'parse'].map(id => [id, {
-    tagName: id === 'title' ? 'TITLE' : id === 'parse' ? 'BUTTON' : 'TEXTAREA', value: '',
-  }]));
-  elements.title.text = 'Simple Imperative Language Reference Interpreter';
-  elements.input.value = source;
-  elements.args.value = '0';
-  let ast;
-  // Stop when the reference publishes the AST, before it evaluates the program.
-  Object.defineProperty(elements.output, 'value', {
-    get() { return ast || ''; },
-    set(value) {
-      if (value) { ast = value; throw new Error('AST captured'); }
-    },
-  });
-  const context = vm.createContext({
-    document: {getElementById: id => elements[id]}, console, TextDecoder, TextEncoder,
-  });
-  vm.runInContext(bundle, context, {timeout: 10000});
-  try {
-    vm.runInContext("document.getElementById('parse').onclick({preventDefault(){}})", context, {timeout: 10000});
-  } catch (error) {
-    if (!ast) throw error;
-  }
-  if (!ast) throw new Error(elements.message.value || 'Reference did not produce an AST');
-  return ast;
+  const result = runReference(webBundle(), {source, astOnly: true, timeout: 10000});
+  if (!result.program) throw new Error(result.message || 'Reference did not produce an AST');
+  return result.program;
 }
 
 function generate(sourcePath) {
@@ -89,23 +79,14 @@ function generate(sourcePath) {
   return JSON.stringify(ast, null, 2) + '\n';
 }
 
-function saveFile(filename, contents) {
-  const target = path.resolve(filename);
-  fs.mkdirSync(path.dirname(target), {recursive: true});
-  const directory = fs.mkdtempSync(path.join(path.dirname(target), '.reference-ast-'));
-  try {
-    const temporary = path.join(directory, 'ast.json');
-    fs.writeFileSync(temporary, contents, {mode: 0o600});
-    fs.renameSync(temporary, target);
-  } finally {
-    fs.rmSync(directory, {recursive: true, force: true});
-  }
-}
-
 function main() {
   const mode = process.argv[2];
-  if (!['ast', 'run', 'compile', 'run-sm'].includes(mode)) {
-    throw new Error('Usage: reference-ast.cjs ast|run|compile|run-sm (paths from make variables)');
+  if (!['ast', 'run', 'compile', 'run-sm', 'reference-js'].includes(mode)) {
+    throw new Error('Usage: reference-ast.cjs ast|run|compile|run-sm|reference-js (paths from make variables)');
+  }
+  if (mode === 'reference-js') {
+    webBundle(true);
+    return;
   }
   if (mode === 'ast') {
     const source = required('SOURCE');
@@ -119,7 +100,9 @@ function main() {
   if ((!source && !ast) || (source && ast)) throw new Error('Provide exactly one of SOURCE or AST');
   const input = mode === 'compile' ? null : required('INPUT');
   if (input) fs.accessSync(input, fs.constants.R_OK);
-  const target = mode === 'compile' ? process.env.CODE || path.join(root, '.cache/program.sm.json') : process.env.OUTPUT;
+  const format = mode === 'compile' ? process.env.FORMAT || 'json' : 'json';
+  if (!['json', 'text'].includes(format)) throw new Error('FORMAT must be json or text');
+  const target = mode === 'compile' ? process.env.CODE || (format === 'json' ? path.join(root, '.cache/program.sm.json') : null) : process.env.OUTPUT;
   if (target && [source, ast, input].filter(Boolean).some(file => path.resolve(file) === path.resolve(target))) {
     throw new Error('Output must differ from SOURCE, AST and INPUT');
   }
@@ -134,9 +117,10 @@ function main() {
       execute(binary, args, {stdio: 'inherit'});
     } else {
       const compiler = process.env.COMPILER || path.join(root, 'compiler.exe');
-      const instructions = execute(compiler, ['-code', code]).stdout;
+      const instructions = execute(compiler, ['-code', code, '-format', format]).stdout;
       if (mode === 'compile') {
-        saveFile(target, instructions);
+        if (target) saveFile(target, instructions);
+        else process.stdout.write(instructions);
       } else {
         const smCode = path.join(directory, 'program.sm.json');
         fs.writeFileSync(smCode, instructions, {mode: 0o600});
@@ -152,10 +136,8 @@ function main() {
 }
 
 try {
-  // L0.js's parser requires a larger stack for nested expressions.
-  if (backend === 'web' && !process.execArgv.includes('--stack-size=4096')) {
-    execute(process.execPath, ['--stack-size=4096', __filename, ...process.argv.slice(2)], {stdio: 'inherit'});
-  } else main();
+  if (backend === 'web') ensureStack();
+  main();
 } catch (error) {
   if (!error.reported) console.error(error.message || String(error));
   process.exitCode = error.status > 0 ? error.status : 1;

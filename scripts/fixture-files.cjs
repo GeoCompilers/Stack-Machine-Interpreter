@@ -1,3 +1,4 @@
+// Создаёт или проверяет файлы code.json, input.txt и output.txt по каталогам compiled.json и machine.json.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

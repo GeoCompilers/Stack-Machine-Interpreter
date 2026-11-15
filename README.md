@@ -2,13 +2,13 @@
 
 Реализация на Go: выполнение JSON AST напрямую или компиляция AST в инструкции
 стековой машины с последующим выполнением. Поддерживаются числа, строки, массивы,
-S-expressions и списки. `switch` с образцами работает только в AST-интерпретаторе.
+S-expressions, списки и `switch` с образцами в обоих путях исполнения.
 
 ## Архитектура
 
 - `internal/interpreter` — декодирование и выполнение AST.
 - `internal/compiler` — преобразование AST в JSON инструкций SM.
-- `internal/stackmachine` — выполнение инструкций SM.
+- `internal/stackmachine` — проверка глубины стека и выполнение инструкций SM.
 - `internal/runtime` — общие значения, операции, образцы, ввод и вывод.
 - `cmd` — CLI этих трёх программ.
 
@@ -23,14 +23,14 @@ S-expressions и списки. `switch` с образцами работает �
 Готовый пример через AST-интерпретатор и через компилятор с SM:
 
 ```sh
-make run AST=examples/structured-input.ast.json INPUT=examples/structured-input.input.txt
-make run-sm AST=examples/structured-input.ast.json INPUT=examples/structured-input.input.txt
+make run AST=examples/switch.ast.json INPUT=examples/switch.input.txt
+make run-sm AST=examples/switch.ast.json INPUT=examples/switch.input.txt
 ```
 
-Пример `switch`:
+Листинг с глубиной стека после каждой команды:
 
 ```sh
-make run AST=examples/switch.ast.json INPUT=examples/switch.input.txt
+make compile AST=examples/switch.ast.json FORMAT=text
 ```
 
 Добавь `OUTPUT=result.txt`, чтобы сохранить результат в файл. Ввод — значения через
@@ -40,17 +40,23 @@ make run AST=examples/switch.ast.json INPUT=examples/switch.input.txt
 
 ```sh
 make build-interpreter build-compiler build
-./interpreter.exe -code examples/structured-input.ast.json -input examples/structured-input.input.txt
-./compiler.exe -code examples/structured-input.ast.json -output code.json
-./main.exe -code code.json -input examples/structured-input.input.txt
+./interpreter.exe -code examples/switch.ast.json -input examples/switch.input.txt
+./compiler.exe -code examples/switch.ast.json -output code.json
+./main.exe -code code.json -input examples/switch.input.txt
 ```
 
-Запуск исходника через веб-референс:
+Запуск исходника (по умолчанию используется новый веб-парсер):
 
 ```sh
-make reference-js
-make run SOURCE=examples/switch.l0 INPUT=examples/switch.input.txt REFERENCE=web
+make run SOURCE=program.txt INPUT=input.txt
+make run-sm SOURCE=program.txt INPUT=input.txt
 ```
 
-Проверки: `make test`. Остальные команды: `make help`.
+`run` исполняет AST напрямую; `run-sm` компилирует AST нашим компилятором и запускает
+SM. Веб-референс только преобразует исходник в AST. Закреплённый `L0.js` загружается
+автоматически при первом запуске из исходника (нужен `curl`), затем используется
+локальный кеш. Docker можно выбрать явно: `REFERENCE=docker`.
+
+Проверки: `make test` (Go), `make test-workflow` (запуск),
+`make test-reference` (сохранённые файлы и актуальный референс). Остальные команды: `make help`.
 Техническое описание `switch`: [SWITCH.md](SWITCH.md).

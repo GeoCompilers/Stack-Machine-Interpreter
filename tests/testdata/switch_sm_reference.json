@@ -1,0 +1,8139 @@
+{
+  "reference": {
+    "url": "https://dboulytchev.github.io/sm.html",
+    "commit": "6c8a9e3f7532dbf5fe9aa98775422d15cb153095",
+    "sha256": "818789915c149d7a615ff1bc69dbc396f1027a4ac6cf9a82809784e338823378"
+  },
+  "cases": [
+    {
+      "name": "wildcard",
+      "source": "{switch(1){case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 1
+          },
+          "branches": [
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "integer",
+      "source": "{switch(2){case 1 -> write(0); | case 2 -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 2
+          },
+          "branches": [
+            {
+              "pattern": 1,
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": 2,
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 2
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "negative",
+      "source": "{switch(0-1){case -1 -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "binop": "-",
+            "left": {
+              "const": 0
+            },
+            "right": {
+              "const": 1
+            }
+          },
+          "branches": [
+            {
+              "pattern": -1,
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 0
+        },
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "-"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "CONST": -1
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "character",
+      "source": "{switch('a'){case 'a' -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 97
+          },
+          "branches": [
+            {
+              "pattern": 97,
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 97
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "CONST": 97
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "string",
+      "source": "{switch(\"abc\"){case \"abc\" -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "string": "abc"
+          },
+          "branches": [
+            {
+              "pattern": "abc",
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "STRING": "abc"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "STRING": "abc"
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "empty_string",
+      "source": "{switch(\"\"){case \"\" -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "string": ""
+          },
+          "branches": [
+            {
+              "pattern": "",
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "STRING": ""
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "STRING": ""
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "first_branch",
+      "source": "{switch(1){case _ -> write(1); | case _ -> write(missing);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 1
+          },
+          "branches": [
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "var": "missing"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LD": "missing"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "mismatch_type",
+      "source": "{switch(\"1\"){case 1 -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "string": "1"
+          },
+          "branches": [
+            {
+              "pattern": 1,
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "STRING": "1"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "",
+        "message": "ERROR: binary operator \"=\" is applied to 1 and 1"
+      },
+      "instructionDifference": "The reference emits an unguarded mixed-type equality; project Binary preserves its existing type errors."
+    },
+    {
+      "name": "array",
+      "source": "{switch([1,2]){case [x,y] -> write(x+y);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "array": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "array": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "y"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "binop": "+",
+                  "left": {
+                    "var": "x"
+                  },
+                  "right": {
+                    "var": "y"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "ARRAY": 2
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "LD": "y"
+        },
+        {
+          "BINOP": "+"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_3_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "3",
+          "message": ""
+        },
+        "sm": {
+          "output": "3",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "3",
+        "message": ""
+      }
+    },
+    {
+      "name": "empty_array",
+      "source": "{read(a);switch(a){case [] -> write(1);}}",
+      "program": {
+        "seq": {
+          "left": {
+            "read": "a"
+          },
+          "right": {
+            "switch": {
+              "scrutinee": {
+                "var": "a"
+              },
+              "branches": [
+                {
+                  "pattern": {
+                    "array": []
+                  },
+                  "branch": {
+                    "write": {
+                      "const": 1
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "instructions": [
+        "READ",
+        {
+          "ST": "a"
+        },
+        {
+          "LD": "a"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 0
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_2"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_2"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "[]",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "array_size",
+      "source": "{switch([1,2]){case [x] -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "array": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "array": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "ARRAY": 2
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "constructor",
+      "source": "{switch(Pair(1,2)){case Pair(x,y) -> write(x+y);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Pair",
+            "args": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "Pair",
+                "args": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "y"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "binop": "+",
+                  "left": {
+                    "var": "x"
+                  },
+                  "right": {
+                    "var": "y"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "LD": "y"
+        },
+        {
+          "BINOP": "+"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_3_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "3",
+          "message": ""
+        },
+        "sm": {
+          "output": "3",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "3",
+        "message": ""
+      }
+    },
+    {
+      "name": "nullary",
+      "source": "{switch(Leaf){case Leaf -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Leaf",
+            "args": []
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "Leaf",
+                "args": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "SEXP": [
+            "Leaf",
+            0
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Leaf",
+              "length": 0
+            }
+          }
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "constructor_tag",
+      "source": "{switch(Pair(1,2)){case Box(x,y) -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Pair",
+            "args": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "Box",
+                "args": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "y"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Box",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "constructor_size",
+      "source": "{switch(Pair(1,2)){case Pair(x) -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Pair",
+            "args": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "Pair",
+                "args": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 1
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "nested",
+      "source": "{switch(Box([Pair(1,2),3])){case Box([Pair(x,y),z]) -> write(x+y+z);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Box",
+            "args": [
+              {
+                "array": [
+                  {
+                    "sexp": "Pair",
+                    "args": [
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 2
+                      }
+                    ]
+                  },
+                  {
+                    "const": 3
+                  }
+                ]
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "Box",
+                "args": [
+                  {
+                    "array": [
+                      {
+                        "sexp": "Pair",
+                        "args": [
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "x"
+                            }
+                          },
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "y"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "z"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "binop": "+",
+                  "left": {
+                    "binop": "+",
+                    "left": {
+                      "var": "x"
+                    },
+                    "right": {
+                      "var": "y"
+                    }
+                  },
+                  "right": {
+                    "var": "z"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        {
+          "CONST": 3
+        },
+        {
+          "ARRAY": 2
+        },
+        {
+          "SEXP": [
+            "Box",
+            1
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Box",
+              "length": 1
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_2"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "z"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "LD": "y"
+        },
+        {
+          "BINOP": "+"
+        },
+        {
+          "LD": "z"
+        },
+        {
+          "BINOP": "+"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_3_2"
+        },
+        "DROP",
+        {
+          "LABEL": "L_failDrops_3_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "6",
+          "message": ""
+        },
+        "sm": {
+          "output": "6",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "6",
+        "message": ""
+      }
+    },
+    {
+      "name": "empty_list",
+      "source": "{switch({}){case {} -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "nil",
+            "args": []
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "nil",
+                "args": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "SEXP": [
+            "nil",
+            0
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "nil",
+              "length": 0
+            }
+          }
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "list_exact",
+      "source": "{switch({1,2}){case {x,y} -> write(x+y);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "cons",
+            "args": [
+              {
+                "const": 1
+              },
+              {
+                "sexp": "cons",
+                "args": [
+                  {
+                    "const": 2
+                  },
+                  {
+                    "sexp": "nil",
+                    "args": []
+                  }
+                ]
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "cons",
+                "args": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  {
+                    "sexp": "cons",
+                    "args": [
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "y"
+                        }
+                      },
+                      {
+                        "sexp": "nil",
+                        "args": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "binop": "+",
+                  "left": {
+                    "var": "x"
+                  },
+                  "right": {
+                    "var": "y"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "nil",
+            0
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "cons",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "cons",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "PATT": {
+            "tag": {
+              "name": "nil",
+              "length": 0
+            }
+          }
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "LD": "y"
+        },
+        {
+          "BINOP": "+"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_3_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "3",
+          "message": ""
+        },
+        "sm": {
+          "output": "3",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "3",
+        "message": ""
+      }
+    },
+    {
+      "name": "list_tail",
+      "source": "{switch({1,2,3}){case h:t -> write(h);write(t);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "cons",
+            "args": [
+              {
+                "const": 1
+              },
+              {
+                "sexp": "cons",
+                "args": [
+                  {
+                    "const": 2
+                  },
+                  {
+                    "sexp": "cons",
+                    "args": [
+                      {
+                        "const": 3
+                      },
+                      {
+                        "sexp": "nil",
+                        "args": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "cons",
+                "args": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "h"
+                    }
+                  },
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "t"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "seq": {
+                  "left": {
+                    "write": {
+                      "var": "h"
+                    }
+                  },
+                  "right": {
+                    "write": {
+                      "var": "t"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "CONST": 3
+        },
+        {
+          "SEXP": [
+            "nil",
+            0
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "cons",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "h"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "t"
+        },
+        "ENTER",
+        {
+          "LD": "h"
+        },
+        "WRITE",
+        {
+          "LD": "t"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1, {2, 3}",
+          "message": ""
+        },
+        "sm": {
+          "output": "1, {2, 3}",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1; {2, 3}",
+        "message": ""
+      }
+    },
+    {
+      "name": "list_size",
+      "source": "{switch({1,2,3}){case {x,y} -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "cons",
+            "args": [
+              {
+                "const": 1
+              },
+              {
+                "sexp": "cons",
+                "args": [
+                  {
+                    "const": 2
+                  },
+                  {
+                    "sexp": "cons",
+                    "args": [
+                      {
+                        "const": 3
+                      },
+                      {
+                        "sexp": "nil",
+                        "args": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "cons",
+                "args": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  {
+                    "sexp": "cons",
+                    "args": [
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "y"
+                        }
+                      },
+                      {
+                        "sexp": "nil",
+                        "args": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "CONST": 3
+        },
+        {
+          "SEXP": [
+            "nil",
+            0
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        {
+          "SEXP": [
+            "cons",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "cons",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "cons",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "PATT": {
+            "tag": {
+              "name": "nil",
+              "length": 0
+            }
+          }
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "type_int",
+      "source": "{switch(1){case x@#int -> write(x);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 1
+          },
+          "branches": [
+            {
+              "pattern": {
+                "bind": {
+                  "pattern": "#int",
+                  "name": "x"
+                }
+              },
+              "branch": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": "int"
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "type_string",
+      "source": "{switch(\"a\"){case x@#string -> write(x);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "string": "a"
+          },
+          "branches": [
+            {
+              "pattern": {
+                "bind": {
+                  "pattern": "#string",
+                  "name": "x"
+                }
+              },
+              "branch": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "STRING": "a"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": "string"
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "\"a\"",
+          "message": ""
+        },
+        "sm": {
+          "output": "\"a\"",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "a",
+        "message": ""
+      }
+    },
+    {
+      "name": "type_array",
+      "source": "{switch([1]){case x@#array -> write(x);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "array": [
+              {
+                "const": 1
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "bind": {
+                  "pattern": "#array",
+                  "name": "x"
+                }
+              },
+              "branch": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "ARRAY": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": "array"
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "[1]",
+          "message": ""
+        },
+        "sm": {
+          "output": "[1]",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "[1]",
+        "message": ""
+      }
+    },
+    {
+      "name": "type_sexp",
+      "source": "{switch(Leaf){case x@#sexp -> write(x);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Leaf",
+            "args": []
+          },
+          "branches": [
+            {
+              "pattern": {
+                "bind": {
+                  "pattern": "#sexp",
+                  "name": "x"
+                }
+              },
+              "branch": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "SEXP": [
+            "Leaf",
+            0
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": "sexp"
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "Leaf",
+          "message": ""
+        },
+        "sm": {
+          "output": "Leaf",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "Leaf",
+        "message": ""
+      }
+    },
+    {
+      "name": "type_mismatch",
+      "source": "{switch([1]){case #sexp -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "array": [
+              {
+                "const": 1
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": "#sexp",
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "ARRAY": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": "sexp"
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    },
+    {
+      "name": "alias_pattern",
+      "source": "{switch([1,2]){case whole@[x,y] -> write(whole);write(x+y);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "array": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "bind": {
+                  "pattern": {
+                    "array": [
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "y"
+                        }
+                      }
+                    ]
+                  },
+                  "name": "whole"
+                }
+              },
+              "branch": {
+                "seq": {
+                  "left": {
+                    "write": {
+                      "var": "whole"
+                    }
+                  },
+                  "right": {
+                    "write": {
+                      "binop": "+",
+                      "left": {
+                        "var": "x"
+                      },
+                      "right": {
+                        "var": "y"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "ARRAY": 2
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "whole"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "LD": "whole"
+        },
+        "WRITE",
+        {
+          "LD": "x"
+        },
+        {
+          "LD": "y"
+        },
+        {
+          "BINOP": "+"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "[1, 2], 3",
+          "message": ""
+        },
+        "sm": {
+          "output": "[1, 2], 3",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "[1; 2]; 3",
+        "message": ""
+      }
+    },
+    {
+      "name": "duplicate_name",
+      "source": "{switch(Pair(1,2)){case Pair(x,x) -> write(x);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Pair",
+            "args": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "Pair",
+                "args": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_3_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "2",
+          "message": ""
+        },
+        "sm": {
+          "output": "2",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "2",
+        "message": ""
+      }
+    },
+    {
+      "name": "outer_binding",
+      "source": "{switch(Box(1)){case x@Box(x) -> write(x);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Box",
+            "args": [
+              {
+                "const": 1
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "bind": {
+                  "pattern": {
+                    "sexp": "Box",
+                    "args": [
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      }
+                    ]
+                  },
+                  "name": "x"
+                }
+              },
+              "branch": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "SEXP": [
+            "Box",
+            1
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Box",
+              "length": 1
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_3_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "Box (1)",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "Box (1)",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionDifference": "The reference SM binds outer x before inner x; the AST interpreter and project bind it afterwards."
+    },
+    {
+      "name": "shadow_restore",
+      "source": "{x=9;switch(1){case x -> x=7;write(x);}write(x);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 1
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "seq": {
+                          "left": {
+                            "assn": {
+                              "dst": "x",
+                              "src": {
+                                "const": 7
+                              }
+                            }
+                          },
+                          "right": {
+                            "write": {
+                              "var": "x"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 7
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "7, 9",
+          "message": ""
+        },
+        "sm": {
+          "output": "7, 9",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "7; 9",
+        "message": ""
+      }
+    },
+    {
+      "name": "failed_bindings",
+      "source": "{x=9;switch(Pair(1,2)){case Pair(x,3) -> write(0); | case _ -> write(x);}write(x);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "sexp": "Pair",
+                    "args": [
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 2
+                      }
+                    ]
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "sexp": "Pair",
+                        "args": [
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "x"
+                            }
+                          },
+                          3
+                        ]
+                      },
+                      "branch": {
+                        "write": {
+                          "const": 0
+                        }
+                      }
+                    },
+                    {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "branch": {
+                        "write": {
+                          "var": "x"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_6_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "CONST": 3
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_5"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_failDrops_6_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_5"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "9, 9",
+          "message": ""
+        },
+        "sm": {
+          "output": "9, 9",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "9; 9",
+        "message": ""
+      }
+    },
+    {
+      "name": "new_variable",
+      "source": "{switch(1){case x -> y=2;}write(y);}",
+      "program": {
+        "seq": {
+          "left": {
+            "switch": {
+              "scrutinee": {
+                "const": 1
+              },
+              "branches": [
+                {
+                  "pattern": {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  "branch": {
+                    "assn": {
+                      "dst": "y",
+                      "src": {
+                        "const": 2
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "right": {
+            "write": {
+              "var": "y"
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 2
+        },
+        {
+          "ST": "y"
+        },
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_1"
+        },
+        {
+          "LABEL": "L_matchFailure_2"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_1"
+        },
+        {
+          "LD": "y"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "2",
+          "message": ""
+        },
+        "sm": {
+          "output": "2",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "2",
+        "message": ""
+      }
+    },
+    {
+      "name": "external_assignment",
+      "source": "{y=1;switch(1){case x -> y=2;}write(y);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "y",
+              "src": {
+                "const": 1
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 1
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "assn": {
+                          "dst": "y",
+                          "src": {
+                            "const": 2
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "y"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "ST": "y"
+        },
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 2
+        },
+        {
+          "ST": "y"
+        },
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "y"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "2",
+          "message": ""
+        },
+        "sm": {
+          "output": "2",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "2",
+        "message": ""
+      }
+    },
+    {
+      "name": "nested_scope",
+      "source": "{x=9;switch(1){case x -> switch(2){case x -> write(x);}write(x);}write(x);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 1
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "seq": {
+                          "left": {
+                            "switch": {
+                              "scrutinee": {
+                                "const": 2
+                              },
+                              "branches": [
+                                {
+                                  "pattern": {
+                                    "bind": {
+                                      "pattern": {
+                                        "wildcard": []
+                                      },
+                                      "name": "x"
+                                    }
+                                  },
+                                  "branch": {
+                                    "write": {
+                                      "var": "x"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "right": {
+                            "write": {
+                              "var": "x"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 2
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_7"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_5"
+        },
+        {
+          "LABEL": "L_matchFailure_6"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_5"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "2, 1, 9",
+          "message": ""
+        },
+        "sm": {
+          "output": "2, 1, 9",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "2; 1; 9",
+        "message": ""
+      }
+    },
+    {
+      "name": "alias_mutation",
+      "source": "{a=[1];switch(a){case x -> x[0]=2;}write(a);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "a",
+              "src": {
+                "array": [
+                  {
+                    "const": 1
+                  }
+                ]
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "var": "a"
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "set": {
+                          "dst": {
+                            "var": "x"
+                          },
+                          "idx": {
+                            "const": 0
+                          },
+                          "value": {
+                            "const": 2
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "a"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "ARRAY": 1
+        },
+        {
+          "ST": "a"
+        },
+        {
+          "LD": "a"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "CONST": 0
+        },
+        {
+          "CONST": 2
+        },
+        "SET",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "a"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "[2]",
+          "message": ""
+        },
+        "sm": {
+          "output": "[2]",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "[2]",
+        "message": ""
+      }
+    },
+    {
+      "name": "read_bound_variable",
+      "source": "{x=9;switch(1){case x -> read(x);write(x);}write(x);read(y);write(y);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 1
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "seq": {
+                          "left": {
+                            "read": "x"
+                          },
+                          "right": {
+                            "write": {
+                              "var": "x"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "seq": {
+                  "left": {
+                    "write": {
+                      "var": "x"
+                    }
+                  },
+                  "right": {
+                    "seq": {
+                      "left": {
+                        "read": "y"
+                      },
+                      "right": {
+                        "write": {
+                          "var": "y"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        "READ",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "READ",
+        {
+          "ST": "y"
+        },
+        {
+          "LD": "y"
+        },
+        "WRITE"
+      ],
+      "input": "2,3",
+      "reference": {
+        "eval": {
+          "output": "2, 9, 3",
+          "message": ""
+        },
+        "sm": {
+          "output": "2, 9, 3",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "2; 9; 3",
+        "message": ""
+      }
+    },
+    {
+      "name": "loop",
+      "source": "{i=0;while(i<3){switch(i){case 0 -> write(0); | case x -> write(x);}i+=1;}}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "i",
+              "src": {
+                "const": 0
+              }
+            }
+          },
+          "right": {
+            "while": {
+              "cond": {
+                "binop": "<",
+                "left": {
+                  "var": "i"
+                },
+                "right": {
+                  "const": 3
+                }
+              },
+              "body": {
+                "seq": {
+                  "left": {
+                    "switch": {
+                      "scrutinee": {
+                        "var": "i"
+                      },
+                      "branches": [
+                        {
+                          "pattern": 0,
+                          "branch": {
+                            "write": {
+                              "const": 0
+                            }
+                          }
+                        },
+                        {
+                          "pattern": {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "x"
+                            }
+                          },
+                          "branch": {
+                            "write": {
+                              "var": "x"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "right": {
+                    "assn": {
+                      "dst": "i",
+                      "src": {
+                        "binop": "+",
+                        "left": {
+                          "var": "i"
+                        },
+                        "right": {
+                          "const": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 0
+        },
+        {
+          "ST": "i"
+        },
+        {
+          "JMP": "L_while_cond_3"
+        },
+        {
+          "LABEL": "L_while_body_2"
+        },
+        {
+          "LD": "i"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_6"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_7"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_4"
+        },
+        {
+          "LABEL": "L_matchPattern_7"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_4"
+        },
+        {
+          "LABEL": "L_matchFailure_5"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_4"
+        },
+        {
+          "LD": "i"
+        },
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "+"
+        },
+        {
+          "ST": "i"
+        },
+        {
+          "LABEL": "L_while_cond_3"
+        },
+        {
+          "LD": "i"
+        },
+        {
+          "CONST": 3
+        },
+        {
+          "BINOP": "<"
+        },
+        {
+          "JNZ": "L_while_body_2"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "0, 1, 2",
+          "message": ""
+        },
+        "sm": {
+          "output": "0, 1, 2",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "0; 1; 2",
+        "message": ""
+      }
+    },
+    {
+      "name": "no_match",
+      "source": "{switch(1){case 2 -> write(0);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 1
+          },
+          "branches": [
+            {
+              "pattern": 2,
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "",
+          "message": "ERROR: match failure on 1"
+        },
+        "sm": {
+          "output": "",
+          "message": "ERROR: match failure on 1"
+        }
+      },
+      "expected": {
+        "output": "",
+        "message": "ERROR: match failure on 1"
+      }
+    },
+    {
+      "name": "no_match_string",
+      "source": "{switch(\"a\"){case 2 -> write(0);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "string": "a"
+          },
+          "branches": [
+            {
+              "pattern": 2,
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "STRING": "a"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "",
+          "message": "ERROR: match failure on \"a\""
+        },
+        "sm": {
+          "output": "",
+          "message": "ERROR: match failure on \"a\""
+        }
+      },
+      "expected": {
+        "output": "",
+        "message": "ERROR: match failure on a"
+      },
+      "instructionExpected": {
+        "output": "",
+        "message": "ERROR: binary operator \"=\" is applied to a and 2"
+      },
+      "instructionDifference": "The reference emits an unguarded mixed-type equality."
+    },
+    {
+      "name": "no_match_array",
+      "source": "{switch([1,2]){case [] -> write(0);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "array": [
+              {
+                "const": 1
+              },
+              {
+                "const": 2
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "array": []
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "ARRAY": 2
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 0
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "",
+          "message": "ERROR: match failure on [1, 2]"
+        },
+        "sm": {
+          "output": "",
+          "message": "ERROR: match failure on [1, 2]"
+        }
+      },
+      "expected": {
+        "output": "",
+        "message": "ERROR: match failure on [1; 2]"
+      }
+    },
+    {
+      "name": "scrutinee_error",
+      "source": "{switch(missing){case _ -> write(0);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "var": "missing"
+          },
+          "branches": [
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "LD": "missing"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "",
+          "message": "ERROR: variable \"missing\" is undefined"
+        },
+        "sm": {
+          "output": "",
+          "message": "ERROR: variable \"missing\" is undefined"
+        }
+      },
+      "expected": {
+        "output": "",
+        "message": "ERROR: variable \"missing\" is undefined"
+      }
+    },
+    {
+      "name": "local_removed",
+      "source": "{switch(1){case x -> skip;}write(x);}",
+      "program": {
+        "seq": {
+          "left": {
+            "switch": {
+              "scrutinee": {
+                "const": 1
+              },
+              "branches": [
+                {
+                  "pattern": {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  "branch": "skip"
+                }
+              ]
+            }
+          },
+          "right": {
+            "write": {
+              "var": "x"
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_1"
+        },
+        {
+          "LABEL": "L_matchFailure_2"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_1"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "",
+          "message": "ERROR: variable \"x\" is undefined"
+        },
+        "sm": {
+          "output": "",
+          "message": "ERROR: variable \"x\" is undefined"
+        }
+      },
+      "expected": {
+        "output": "",
+        "message": "ERROR: variable \"x\" is undefined"
+      }
+    },
+    {
+      "name": "error_discards_output",
+      "source": "{write(7);switch(1){case x -> write(missing);}}",
+      "program": {
+        "seq": {
+          "left": {
+            "write": {
+              "const": 7
+            }
+          },
+          "right": {
+            "switch": {
+              "scrutinee": {
+                "const": 1
+              },
+              "branches": [
+                {
+                  "pattern": {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  },
+                  "branch": {
+                    "write": {
+                      "var": "missing"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 7
+        },
+        "WRITE",
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "missing"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_2"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "",
+          "message": "ERROR: variable \"missing\" is undefined"
+        },
+        "sm": {
+          "output": "",
+          "message": "ERROR: variable \"missing\" is undefined"
+        }
+      },
+      "expected": {
+        "output": "",
+        "message": "ERROR: variable \"missing\" is undefined"
+      }
+    },
+    {
+      "name": "reserved_literal",
+      "source": "{switch(\"#int\"){case \"#int\" -> write(1); | case _ -> write(0);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "string": "#int"
+          },
+          "branches": [
+            {
+              "pattern": "#int",
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "STRING": "#int"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "STRING": "#int"
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "0",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionDifference": "The reference compiler still distinguishes the source literal from a type pattern, unlike exported JSON AST.",
+      "difference": "The exported string \"#int\" is reserved for the type pattern; the reference literal loses its distinction in JSON."
+    },
+    {
+      "name": "reserved_literal_numeric",
+      "source": "{switch(1){case \"#int\" -> write(1); | case _ -> write(0);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 1
+          },
+          "branches": [
+            {
+              "pattern": "#int",
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "STRING": "#int"
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "0",
+          "message": ""
+        },
+        "sm": {
+          "output": "0",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "",
+        "message": "ERROR: binary operator \"=\" is applied to 1 and #int"
+      },
+      "instructionDifference": "The reference compiles the source literal as STRING; project Binary rejects mixed-type equality.",
+      "difference": "The exported string \"#int\" is reserved for the type pattern."
+    },
+    {
+      "name": "literal_string_type",
+      "source": "{switch(1){case \"a\" -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 1
+          },
+          "branches": [
+            {
+              "pattern": "a",
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "STRING": "a"
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "",
+        "message": "ERROR: binary operator \"=\" is applied to 1 and a"
+      },
+      "instructionDifference": "The reference emits an unguarded mixed-type equality."
+    },
+    {
+      "name": "array_pattern_integer",
+      "source": "{switch(1){case [] -> write(0); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "const": 1
+          },
+          "branches": [
+            {
+              "pattern": {
+                "array": []
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 0
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "",
+          "message": "ERROR: array/string/sexp value expected but \"1\" given"
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "",
+        "message": "ERROR: array/string value expected but \"1\" is given"
+      },
+      "instructionDifference": "The reference checks array length without checking the value type."
+    },
+    {
+      "name": "array_pattern_string",
+      "source": "{switch(\"a\"){case [x] -> write(x); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "string": "a"
+          },
+          "branches": [
+            {
+              "pattern": {
+                "array": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "STRING": "a"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "97",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "97",
+        "message": ""
+      },
+      "instructionDifference": "The reference accepts a string as an array pattern and extracts its byte."
+    },
+    {
+      "name": "array_pattern_constructor",
+      "source": "{switch(Box(1)){case [x] -> write(99); | case _ -> write(1);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Box",
+            "args": [
+              {
+                "const": 1
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "array": [
+                  {
+                    "bind": {
+                      "pattern": {
+                        "wildcard": []
+                      },
+                      "name": "x"
+                    }
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "const": 99
+                }
+              }
+            },
+            {
+              "pattern": {
+                "wildcard": []
+              },
+              "branch": {
+                "write": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "SEXP": [
+            "Box",
+            1
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 99
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "CONST": 1
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "99",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "99",
+        "message": ""
+      },
+      "instructionDifference": "The reference accepts an S-expression as an array pattern."
+    },
+    {
+      "name": "nested_cleanup",
+      "source": "{switch(Box([Pair(1,2),3])){case Box([Pair(x,9),y]) -> write(0); | case Box([Pair(9,x),y]) -> write(0); | case Box([Pair(x,y),z]) -> write(x+y+z);}}",
+      "program": {
+        "switch": {
+          "scrutinee": {
+            "sexp": "Box",
+            "args": [
+              {
+                "array": [
+                  {
+                    "sexp": "Pair",
+                    "args": [
+                      {
+                        "const": 1
+                      },
+                      {
+                        "const": 2
+                      }
+                    ]
+                  },
+                  {
+                    "const": 3
+                  }
+                ]
+              }
+            ]
+          },
+          "branches": [
+            {
+              "pattern": {
+                "sexp": "Box",
+                "args": [
+                  {
+                    "array": [
+                      {
+                        "sexp": "Pair",
+                        "args": [
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "x"
+                            }
+                          },
+                          9
+                        ]
+                      },
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "y"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "sexp": "Box",
+                "args": [
+                  {
+                    "array": [
+                      {
+                        "sexp": "Pair",
+                        "args": [
+                          9,
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "x"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "y"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "const": 0
+                }
+              }
+            },
+            {
+              "pattern": {
+                "sexp": "Box",
+                "args": [
+                  {
+                    "array": [
+                      {
+                        "sexp": "Pair",
+                        "args": [
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "x"
+                            }
+                          },
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "y"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "z"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "branch": {
+                "write": {
+                  "binop": "+",
+                  "left": {
+                    "binop": "+",
+                    "left": {
+                      "var": "x"
+                    },
+                    "right": {
+                      "var": "y"
+                    }
+                  },
+                  "right": {
+                    "var": "z"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        {
+          "CONST": 3
+        },
+        {
+          "ARRAY": 2
+        },
+        {
+          "SEXP": [
+            "Box",
+            1
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Box",
+              "length": 1
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_4_2"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "CONST": 9
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_4_1"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_4_2"
+        },
+        "DROP",
+        {
+          "LABEL": "L_failDrops_4_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Box",
+              "length": 1
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_6_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_6_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_6_2"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 9
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_6_2"
+        },
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "CONST": 0
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_6_2"
+        },
+        "DROP",
+        {
+          "LABEL": "L_failDrops_6_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchPattern_5"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Box",
+              "length": 1
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_7_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_7_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_7_2"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "y"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "ST": "z"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "LD": "y"
+        },
+        {
+          "BINOP": "+"
+        },
+        {
+          "LD": "z"
+        },
+        {
+          "BINOP": "+"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_7_2"
+        },
+        "DROP",
+        {
+          "LABEL": "L_failDrops_7_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "6",
+          "message": ""
+        },
+        "sm": {
+          "output": "6",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "6",
+        "message": ""
+      }
+    },
+    {
+      "name": "conditional_cleanup",
+      "source": "{x=9;switch(1){case x -> if(x){write(x);}else{skip;}}write(x);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 1
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "if": {
+                          "cond": {
+                            "var": "x"
+                          },
+                          "then": {
+                            "write": {
+                              "var": "x"
+                            }
+                          },
+                          "else": "skip"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "JZ": "L_else_5"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_else_5"
+        },
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1, 9",
+          "message": ""
+        },
+        "sm": {
+          "output": "1, 1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1; 9",
+        "message": ""
+      },
+      "instructionExpected": {
+        "output": "1; 1",
+        "message": ""
+      },
+      "instructionDifference": "The reference branch jumps past LEAVE after a successful if arm, leaking its local binding."
+    },
+    {
+      "name": "conditional_exit",
+      "source": "{x=9;switch(0){case x -> if(x){write(7);}}write(x);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 0
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "if": {
+                          "cond": {
+                            "var": "x"
+                          },
+                          "then": {
+                            "write": {
+                              "const": 7
+                            }
+                          },
+                          "else": "skip"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 0
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        {
+          "JZ": "L_else_5"
+        },
+        {
+          "CONST": 7
+        },
+        "WRITE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_else_5"
+        },
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "9",
+          "message": ""
+        },
+        "sm": {
+          "output": "9",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "9",
+        "message": ""
+      }
+    },
+    {
+      "name": "loop_scope",
+      "source": "{x=9;switch(0){case x -> while(x<3){write(x);x+=1;}}write(x);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 0
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "while": {
+                          "cond": {
+                            "binop": "<",
+                            "left": {
+                              "var": "x"
+                            },
+                            "right": {
+                              "const": 3
+                            }
+                          },
+                          "body": {
+                            "seq": {
+                              "left": {
+                                "write": {
+                                  "var": "x"
+                                }
+                              },
+                              "right": {
+                                "assn": {
+                                  "dst": "x",
+                                  "src": {
+                                    "binop": "+",
+                                    "left": {
+                                      "var": "x"
+                                    },
+                                    "right": {
+                                      "const": 1
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "write": {
+                  "var": "x"
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 0
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "JMP": "L_while_cond_6"
+        },
+        {
+          "LABEL": "L_while_body_5"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        {
+          "LD": "x"
+        },
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "+"
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "LABEL": "L_while_cond_6"
+        },
+        {
+          "LD": "x"
+        },
+        {
+          "CONST": 3
+        },
+        {
+          "BINOP": "<"
+        },
+        {
+          "JNZ": "L_while_body_5"
+        },
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "0, 1, 2, 9",
+          "message": ""
+        },
+        "sm": {
+          "output": "0, 1, 2, 9",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "0; 1; 2; 9",
+        "message": ""
+      }
+    },
+    {
+      "name": "nested_outer_assignment",
+      "source": "{x=9;switch(1){case x -> switch(2){case y -> x=3;z=4;}write(x);}write(x);write(z);}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "x",
+              "src": {
+                "const": 9
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "switch": {
+                  "scrutinee": {
+                    "const": 1
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "bind": {
+                          "pattern": {
+                            "wildcard": []
+                          },
+                          "name": "x"
+                        }
+                      },
+                      "branch": {
+                        "seq": {
+                          "left": {
+                            "switch": {
+                              "scrutinee": {
+                                "const": 2
+                              },
+                              "branches": [
+                                {
+                                  "pattern": {
+                                    "bind": {
+                                      "pattern": {
+                                        "wildcard": []
+                                      },
+                                      "name": "y"
+                                    }
+                                  },
+                                  "branch": {
+                                    "seq": {
+                                      "left": {
+                                        "assn": {
+                                          "dst": "x",
+                                          "src": {
+                                            "const": 3
+                                          }
+                                        }
+                                      },
+                                      "right": {
+                                        "assn": {
+                                          "dst": "z",
+                                          "src": {
+                                            "const": 4
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "right": {
+                            "write": {
+                              "var": "x"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "seq": {
+                  "left": {
+                    "write": {
+                      "var": "x"
+                    }
+                  },
+                  "right": {
+                    "write": {
+                      "var": "z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 9
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "CONST": 2
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_7"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "ST": "y"
+        },
+        "ENTER",
+        {
+          "CONST": 3
+        },
+        {
+          "ST": "x"
+        },
+        {
+          "CONST": 4
+        },
+        {
+          "ST": "z"
+        },
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_5"
+        },
+        {
+          "LABEL": "L_matchFailure_6"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_5"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_seq_2"
+        },
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_seq_2"
+        },
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        {
+          "LD": "z"
+        },
+        "WRITE"
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "3, 9, 4",
+          "message": ""
+        },
+        "sm": {
+          "output": "3, 9, 4",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "3; 9; 4",
+        "message": ""
+      }
+    },
+    {
+      "name": "cyclic_wildcard",
+      "source": "{a=[0];a[0]=a;switch(a){case [x] -> write(x.length);}}",
+      "program": {
+        "seq": {
+          "left": {
+            "assn": {
+              "dst": "a",
+              "src": {
+                "array": [
+                  {
+                    "const": 0
+                  }
+                ]
+              }
+            }
+          },
+          "right": {
+            "seq": {
+              "left": {
+                "set": {
+                  "dst": {
+                    "var": "a"
+                  },
+                  "idx": {
+                    "const": 0
+                  },
+                  "value": {
+                    "var": "a"
+                  }
+                }
+              },
+              "right": {
+                "switch": {
+                  "scrutinee": {
+                    "var": "a"
+                  },
+                  "branches": [
+                    {
+                      "pattern": {
+                        "array": [
+                          {
+                            "bind": {
+                              "pattern": {
+                                "wildcard": []
+                              },
+                              "name": "x"
+                            }
+                          }
+                        ]
+                      },
+                      "branch": {
+                        "write": {
+                          "length": {
+                            "var": "x"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "instructions": [
+        {
+          "CONST": 0
+        },
+        {
+          "ARRAY": 1
+        },
+        {
+          "ST": "a"
+        },
+        {
+          "LD": "a"
+        },
+        {
+          "CONST": 0
+        },
+        {
+          "LD": "a"
+        },
+        "SET",
+        {
+          "LD": "a"
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_4"
+        },
+        "DUP",
+        "DUP",
+        "LENGTH",
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_failDrops_5_1"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "LENGTH",
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_5_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_3"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "input": "0",
+      "reference": {
+        "eval": {
+          "output": "1",
+          "message": ""
+        },
+        "sm": {
+          "output": "1",
+          "message": ""
+        }
+      },
+      "expected": {
+        "output": "1",
+        "message": ""
+      }
+    }
+  ]
+}

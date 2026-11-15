@@ -12,9 +12,21 @@ type instruction struct {
 	opcode  string
 	operand string
 	value   int32
+	pattern string
 }
 
 func NewStackMachine(code []byte) (*StackMachine, error) {
+	machine, err := parseProgram(code)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := machine.stackDepths(); err != nil {
+		return nil, err
+	}
+	return machine, nil
+}
+
+func parseProgram(code []byte) (*StackMachine, error) {
 	var raw []json.RawMessage
 	if err := json.Unmarshal(code, &raw); err != nil {
 		return nil, fmt.Errorf("invalid program: %w", err)
@@ -26,7 +38,6 @@ func NewStackMachine(code []byte) (*StackMachine, error) {
 		return nil, fmt.Errorf("too many instructions")
 	}
 	machine := &StackMachine{
-		memory:       make(map[string]runtime.Value),
 		instructions: make([]instruction, len(raw)),
 		labels:       make(map[string]int32),
 	}
@@ -62,7 +73,7 @@ func parseInstruction(data []byte) (instruction, error) {
 	}
 	if opcode, ok := token.(string); ok {
 		switch opcode {
-		case "READ", "WRITE", "LENGTH", "ELEM", "SET":
+		case "READ", "WRITE", "LENGTH", "ELEM", "SET", "DUP", "DROP", "SCOPE", "ENTER", "LEAVE", "MF":
 		default:
 			return instruction{}, fmt.Errorf("unknown instruction %q", opcode)
 		}
@@ -91,6 +102,31 @@ func parseInstruction(data []byte) (instruction, error) {
 
 func parseOperand(opcode string, data []byte) (instruction, error) {
 	inst := instruction{opcode: opcode}
+	if opcode == "PATT" {
+		if json.Unmarshal(data, &inst.pattern) == nil {
+			switch inst.pattern {
+			case "int", "string", "array", "sexp":
+				return inst, nil
+			}
+			return instruction{}, fmt.Errorf("PATT requires int, string, array, sexp or a tag object")
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(data, &fields) != nil || len(fields) != 1 || fields["tag"] == nil {
+			return instruction{}, fmt.Errorf("PATT requires a type or a tag object")
+		}
+		var tag map[string]json.RawMessage
+		if json.Unmarshal(fields["tag"], &tag) != nil || len(tag) != 2 || tag["name"] == nil || tag["length"] == nil {
+			return instruction{}, fmt.Errorf("PATT tag requires name and length")
+		}
+		if json.Unmarshal(tag["name"], &inst.operand) != nil || inst.operand == "" {
+			return instruction{}, fmt.Errorf("PATT tag requires a nonempty name")
+		}
+		if bytes.Equal(bytes.TrimSpace(tag["length"]), []byte("null")) || json.Unmarshal(tag["length"], &inst.value) != nil || inst.value < 0 {
+			return instruction{}, fmt.Errorf("PATT tag requires a nonnegative int32 length")
+		}
+		inst.pattern = "tag"
+		return inst, nil
+	}
 	if opcode == "SEXP" {
 		var operands []json.RawMessage
 		if json.Unmarshal(data, &operands) != nil || len(operands) != 2 {

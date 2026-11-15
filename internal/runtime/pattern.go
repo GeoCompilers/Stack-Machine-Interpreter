@@ -7,11 +7,11 @@ import (
 )
 
 type Pattern struct {
-	kind     string
-	text     string
-	number   int32
-	inner    *Pattern
-	elements []*Pattern
+	Kind     string
+	Text     string
+	Number   int32
+	Inner    *Pattern
+	Elements []*Pattern
 }
 
 func patternObject(data json.RawMessage, keys ...string) (map[string]json.RawMessage, error) {
@@ -66,14 +66,14 @@ func DecodePattern(data json.RawMessage) (*Pattern, error) {
 		case "#int", "#string", "#array", "#sexp":
 			kind = text
 		}
-		return &Pattern{kind: kind, text: text}, nil
+		return &Pattern{Kind: kind, Text: text}, nil
 	}
 	if data[0] == '-' || data[0] >= '0' && data[0] <= '9' {
 		var number int32
 		if err := json.Unmarshal(data, &number); err != nil {
 			return nil, fmt.Errorf("AST: invalid integer pattern: %w", err)
 		}
-		return &Pattern{kind: "const", number: number}, nil
+		return &Pattern{Kind: "const", Number: number}, nil
 	}
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil || fields == nil {
@@ -92,7 +92,7 @@ func DecodePattern(data json.RawMessage) (*Pattern, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Pattern{kind: "sexp", text: name, elements: elements}, nil
+		return &Pattern{Kind: "sexp", Text: name, Elements: elements}, nil
 	}
 	if len(fields) != 1 {
 		return nil, fmt.Errorf("AST: expected one pattern kind")
@@ -104,13 +104,13 @@ func DecodePattern(data json.RawMessage) (*Pattern, error) {
 			if err := json.Unmarshal(payload, &empty); err != nil || empty == nil || len(empty) != 0 {
 				return nil, fmt.Errorf("AST: wildcard requires []")
 			}
-			return &Pattern{kind: kind}, nil
+			return &Pattern{Kind: kind}, nil
 		case "array":
 			elements, err := patternElements(payload)
 			if err != nil {
 				return nil, err
 			}
-			return &Pattern{kind: kind, elements: elements}, nil
+			return &Pattern{Kind: kind, Elements: elements}, nil
 		case "bind":
 			binding, err := patternObject(payload, "pattern", "name")
 			if err != nil {
@@ -124,7 +124,7 @@ func DecodePattern(data json.RawMessage) (*Pattern, error) {
 			if err != nil {
 				return nil, err
 			}
-			return &Pattern{kind: kind, text: name, inner: inner}, nil
+			return &Pattern{Kind: kind, Text: name, Inner: inner}, nil
 		default:
 			return nil, fmt.Errorf("AST: unknown pattern %q", kind)
 		}
@@ -145,21 +145,21 @@ func match(pattern *Pattern, value Value, bindings map[string]Value) bool {
 		return false
 	}
 	var elements []Value
-	switch pattern.kind {
+	switch pattern.Kind {
 	case "wildcard":
 		return true
 	case "bind":
-		if !match(pattern.inner, value, bindings) {
+		if !match(pattern.Inner, value, bindings) {
 			return false
 		}
-		bindings[pattern.text] = value
+		bindings[pattern.Text] = value
 		return true
 	case "const":
 		number, ok := value.(int32)
-		return ok && number == pattern.number
+		return ok && number == pattern.Number
 	case "string":
 		text, ok := value.([]byte)
-		return ok && bytes.Equal(text, []byte(pattern.text))
+		return ok && bytes.Equal(text, []byte(pattern.Text))
 	case "#int":
 		_, ok := value.(int32)
 		return ok
@@ -180,17 +180,17 @@ func match(pattern *Pattern, value Value, bindings map[string]Value) bool {
 		elements = object.elements
 	case "sexp":
 		object, ok := value.(*sexpression)
-		if !ok || object.name != pattern.text {
+		if !ok || object.name != pattern.Text {
 			return false
 		}
 		elements = object.args
 	default:
 		return false
 	}
-	if len(elements) != len(pattern.elements) {
+	if len(elements) != len(pattern.Elements) {
 		return false
 	}
-	for i, child := range pattern.elements {
+	for i, child := range pattern.Elements {
 		if !match(child, elements[i], bindings) {
 			return false
 		}

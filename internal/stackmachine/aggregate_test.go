@@ -75,7 +75,7 @@ func TestAggregateUnderflow(t *testing.T) {
 					instructions = append(instructions, opcode)
 				}
 				code, _ := json.Marshal(instructions)
-				machine := newMachine(t, string(code))
+				machine := uncheckedMachine(t, string(code))
 				var out bytes.Buffer
 				err := machine.Run(strings.NewReader(""), &out)
 				if err != errStack || out.Len() != 0 {
@@ -84,7 +84,7 @@ func TestAggregateUnderflow(t *testing.T) {
 			})
 		}
 	}
-	machine := newMachine(t, `[{"ARRAY":2147483647}]`)
+	machine := uncheckedMachine(t, `[{"ARRAY":2147483647}]`)
 	if err := machine.Run(strings.NewReader(""), &bytes.Buffer{}); err != errStack {
 		t.Fatalf("large count: %v", err)
 	}

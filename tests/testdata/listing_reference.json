@@ -1,0 +1,449 @@
+{
+  "reference": {
+    "commit": "6c8a9e3f7532dbf5fe9aa98775422d15cb153095",
+    "sha256": "818789915c149d7a615ff1bc69dbc396f1027a4ac6cf9a82809784e338823378"
+  },
+  "cases": [
+    {
+      "name": "arithmetic",
+      "source": "{write(1+2);}",
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "+"
+        },
+        "WRITE"
+      ],
+      "listing": "                                CONST 1                         --   1\n                                CONST 2                         --   2\n                                BINOP \"+\"                       --   1\n                                WRITE                           --   0\n",
+      "expected": "                                CONST 1                         --   1\n                                CONST 2                         --   2\n                                BINOP \"+\"                       --   1\n                                WRITE                           --   0\n"
+    },
+    {
+      "name": "branches",
+      "source": "{if(1){write(2);}else{write(3);}}",
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "JZ": "L_else_1"
+        },
+        {
+          "CONST": 2
+        },
+        "WRITE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_else_1"
+        },
+        {
+          "CONST": 3
+        },
+        "WRITE",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "listing": "                                CONST 1                         --   1\n                                JZ L_else_1                     --   0\n                                CONST 2                         --   1\n                                WRITE                           --   0\n                                JMP L_end_0                     --   0\nL_else_1:                       CONST 3                         --   1\n                                WRITE                           --   0\nL_end_0:                        ",
+      "expected": "                                CONST 1                         --   1\n                                JZ L_else_1                     --   0\n                                CONST 2                         --   1\n                                WRITE                           --   0\n                                JMP L_end_0                     --   0\nL_else_1:                       CONST 3                         --   1\n                                WRITE                           --   0\nL_end_0:                        "
+    },
+    {
+      "name": "loop",
+      "source": "{i=0;while(i<2){write(i);i+=1;}}",
+      "instructions": [
+        {
+          "CONST": 0
+        },
+        {
+          "ST": "i"
+        },
+        {
+          "JMP": "L_while_cond_3"
+        },
+        {
+          "LABEL": "L_while_body_2"
+        },
+        {
+          "LD": "i"
+        },
+        "WRITE",
+        {
+          "LD": "i"
+        },
+        {
+          "CONST": 1
+        },
+        {
+          "BINOP": "+"
+        },
+        {
+          "ST": "i"
+        },
+        {
+          "LABEL": "L_while_cond_3"
+        },
+        {
+          "LD": "i"
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "<"
+        },
+        {
+          "JNZ": "L_while_body_2"
+        }
+      ],
+      "listing": "                                CONST 0                         --   1\n                                ST i                            --   0\n                                JMP L_while_cond_3              --   0\nL_while_body_2:                 LD i                            --   1\n                                WRITE                           --   0\n                                LD i                            --   1\n                                CONST 1                         --   2\n                                BINOP \"+\"                       --   1\n                                ST i                            --   0\nL_while_cond_3:                 LD i                            --   1\n                                CONST 2                         --   2\n                                BINOP \"<\"                       --   1\n                                JNZ L_while_body_2              --   0\n",
+      "expected": "                                CONST 0                         --   1\n                                ST i                            --   0\n                                JMP L_while_cond_3              --   0\nL_while_body_2:                 LD i                            --   1\n                                WRITE                           --   0\n                                LD i                            --   1\n                                CONST 1                         --   2\n                                BINOP \"+\"                       --   1\n                                ST i                            --   0\nL_while_cond_3:                 LD i                            --   1\n                                CONST 2                         --   2\n                                BINOP \"<\"                       --   1\n                                JNZ L_while_body_2              --   0\n"
+    },
+    {
+      "name": "aggregates",
+      "source": "{a=[1,2];a[0]=7;write(a.length);write(a[0]);write(Leaf);}",
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "ARRAY": 2
+        },
+        {
+          "ST": "a"
+        },
+        {
+          "LD": "a"
+        },
+        {
+          "CONST": 0
+        },
+        {
+          "CONST": 7
+        },
+        "SET",
+        {
+          "LD": "a"
+        },
+        "LENGTH",
+        "WRITE",
+        {
+          "LD": "a"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "WRITE",
+        {
+          "SEXP": [
+            "Leaf",
+            0
+          ]
+        },
+        "WRITE"
+      ],
+      "listing": "                                CONST 1                         --   1\n                                CONST 2                         --   2\n                                ARRAY 2                         --   1\n                                ST a                            --   0\n                                LD a                            --   1\n                                CONST 0                         --   2\n                                CONST 7                         --   3\n                                SET                             --   0\n                                LD a                            --   1\n                                LENGTH                          --   1\n                                WRITE                           --   0\n                                LD a                            --   1\n                                CONST 0                         --   2\n                                ELEM                            --   1\n                                WRITE                           --   0\n                                SEXP \"Leaf\", 0                  --   1\n                                WRITE                           --   0\n",
+      "expected": "                                CONST 1                         --   1\n                                CONST 2                         --   2\n                                ARRAY 2                         --   1\n                                ST a                            --   0\n                                LD a                            --   1\n                                CONST 0                         --   2\n                                CONST 7                         --   3\n                                SET                             --   0\n                                LD a                            --   1\n                                LENGTH                          --   1\n                                WRITE                           --   0\n                                LD a                            --   1\n                                CONST 0                         --   2\n                                ELEM                            --   1\n                                WRITE                           --   0\n                                SEXP \"Leaf\", 0                  --   1\n                                WRITE                           --   0\n"
+    },
+    {
+      "name": "strings",
+      "source": "{write(\"я🙂\");write(\"a\"\"b\");write(\"\");}",
+      "instructions": [
+        {
+          "STRING": "я🙂"
+        },
+        "WRITE",
+        {
+          "STRING": "a\"b"
+        },
+        "WRITE",
+        {
+          "STRING": ""
+        },
+        "WRITE"
+      ],
+      "listing": "                                STRING \"я🙂\"                 --   1\n                                WRITE                           --   0\n                                STRING \"a\"b\"                    --   1\n                                WRITE                           --   0\n                                STRING \"\"                       --   1\n                                WRITE                           --   0\n",
+      "expected": "                                STRING \"я🙂\"                 --   1\n                                WRITE                           --   0\n                                STRING \"a\"b\"                    --   1\n                                WRITE                           --   0\n                                STRING \"\"                       --   1\n                                WRITE                           --   0\n"
+    },
+    {
+      "name": "type_patterns",
+      "source": "{switch(1){case #int->skip;|case #string->skip;|case #array->skip;|case #sexp->skip;}}",
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        {
+          "PATT": "int"
+        },
+        {
+          "JZ": "L_matchPattern_3"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_3"
+        },
+        "DUP",
+        {
+          "PATT": "string"
+        },
+        {
+          "JZ": "L_matchPattern_5"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_5"
+        },
+        "DUP",
+        {
+          "PATT": "array"
+        },
+        {
+          "JZ": "L_matchPattern_7"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchPattern_7"
+        },
+        "DUP",
+        {
+          "PATT": "sexp"
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "listing": "                                CONST 1                         --   1\n                                DUP                             --   2\n                                SCOPE                           --   2\n                                ST _                            --   1\n                                ENTER                           --   1\nL_matchPattern_2:               DUP                             --   2\n                                PATT #int                       --   2\n                                JZ L_matchPattern_3             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchPattern_3:               DUP                             --   2\n                                PATT #string                    --   2\n                                JZ L_matchPattern_5             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchPattern_5:               DUP                             --   2\n                                PATT #array                     --   2\n                                JZ L_matchPattern_7             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchPattern_7:               DUP                             --   2\n                                PATT #sexp                      --   2\n                                JZ L_matchFailure_1             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchFailure_1:               MF                              --   0\nL_end_0:                        ",
+      "expected": "                                CONST 1                         --   1\n                                DUP                             --   2\n                                SCOPE                           --   2\n                                ST _                            --   1\n                                ENTER                           --   1\nL_matchPattern_2:               DUP                             --   2\n                                PATT #int                       --   2\n                                JZ L_matchPattern_3             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchPattern_3:               DUP                             --   2\n                                PATT #string                    --   2\n                                JZ L_matchPattern_5             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchPattern_5:               DUP                             --   2\n                                PATT #array                     --   2\n                                JZ L_matchPattern_7             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchPattern_7:               DUP                             --   2\n                                PATT #sexp                      --   2\n                                JZ L_matchFailure_1             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchFailure_1:               MF                              --   0\nL_end_0:                        "
+    },
+    {
+      "name": "constructor_pattern",
+      "source": "{switch(Pair(1,2)){case Pair(x,2)->write(x);}}",
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        {
+          "CONST": 2
+        },
+        {
+          "SEXP": [
+            "Pair",
+            2
+          ]
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DUP",
+        {
+          "PATT": {
+            "tag": {
+              "name": "Pair",
+              "length": 2
+            }
+          }
+        },
+        {
+          "JZ": "L_failDrops_3_1"
+        },
+        "DUP",
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        "DROP",
+        {
+          "CONST": 1
+        },
+        "ELEM",
+        {
+          "CONST": 2
+        },
+        {
+          "BINOP": "=="
+        },
+        {
+          "JZ": "L_matchFailure_1"
+        },
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        {
+          "LD": "_"
+        },
+        {
+          "CONST": 0
+        },
+        "ELEM",
+        {
+          "ST": "x"
+        },
+        "ENTER",
+        {
+          "LD": "x"
+        },
+        "WRITE",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_failDrops_3_1"
+        },
+        "DROP",
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "listing": "                                CONST 1                         --   1\n                                CONST 2                         --   2\n                                SEXP \"Pair\", 2                  --   1\n                                DUP                             --   2\n                                SCOPE                           --   2\n                                ST _                            --   1\n                                ENTER                           --   1\nL_matchPattern_2:               DUP                             --   2\n                                DUP                             --   3\n                                PATT TAG \"Pair\", 2              --   3\n                                JZ L_failDrops_3_1              --   2\n                                DUP                             --   3\n                                CONST 0                         --   4\n                                ELEM                            --   3\n                                DROP                            --   2\n                                CONST 1                         --   3\n                                ELEM                            --   2\n                                CONST 2                         --   3\n                                BINOP \"==\"                      --   2\n                                JZ L_matchFailure_1             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                LD _                            --   1\n                                CONST 0                         --   2\n                                ELEM                            --   1\n                                ST x                            --   0\n                                ENTER                           --   0\n                                LD x                            --   1\n                                WRITE                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_failDrops_3_1:                DROP                            --   1\nL_matchFailure_1:               MF                              --   0\nL_end_0:                        ",
+      "expected": "                                CONST 1                         --   1\n                                CONST 2                         --   2\n                                SEXP \"Pair\", 2                  --   1\n                                DUP                             --   2\n                                SCOPE                           --   2\n                                ST _                            --   1\n                                ENTER                           --   1\nL_matchPattern_2:               DUP                             --   2\n                                DUP                             --   3\n                                PATT TAG \"Pair\", 2              --   3\n                                JZ L_failDrops_3_1              --   2\n                                DUP                             --   3\n                                CONST 0                         --   4\n                                ELEM                            --   3\n                                DROP                            --   2\n                                CONST 1                         --   3\n                                ELEM                            --   2\n                                CONST 2                         --   3\n                                BINOP \"==\"                      --   2\n                                JZ L_matchFailure_1             --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                LD _                            --   1\n                                CONST 0                         --   2\n                                ELEM                            --   1\n                                ST x                            --   0\n                                ENTER                           --   0\n                                LD x                            --   1\n                                WRITE                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_failDrops_3_1:                DROP                            --   1\nL_matchFailure_1:               MF                              --   0\nL_end_0:                        "
+    },
+    {
+      "name": "unreachable",
+      "source": "{switch(1){case _->skip;}}",
+      "instructions": [
+        {
+          "CONST": 1
+        },
+        "DUP",
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        {
+          "LABEL": "L_matchPattern_2"
+        },
+        "DUP",
+        "DROP",
+        "DROP",
+        {
+          "LD": "_"
+        },
+        "SCOPE",
+        {
+          "ST": "_"
+        },
+        "ENTER",
+        "LEAVE",
+        "LEAVE",
+        {
+          "JMP": "L_end_0"
+        },
+        {
+          "LABEL": "L_matchFailure_1"
+        },
+        "MF",
+        {
+          "LABEL": "L_end_0"
+        }
+      ],
+      "listing": "                                CONST 1                         --   1\n                                DUP                             --   2\n                                SCOPE                           --   2\n                                ST _                            --   1\n                                ENTER                           --   1\nL_matchPattern_2:               DUP                             --   2\n                                DROP                            --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchFailure_1:               MF                              --  -1\nL_end_0:                        ",
+      "expected": "                                CONST 1                         --   1\n                                DUP                             --   2\n                                SCOPE                           --   2\n                                ST _                            --   1\n                                ENTER                           --   1\nL_matchPattern_2:               DUP                             --   2\n                                DROP                            --   1\n                                DROP                            --   0\n                                LD _                            --   1\n                                SCOPE                           --   1\n                                ST _                            --   0\n                                ENTER                           --   0\n                                LEAVE                           --   0\n                                LEAVE                           --   0\n                                JMP L_end_0                     --   0\nL_matchFailure_1:               MF                              --   ?\nL_end_0:                        ",
+      "difference": "Unreachable instructions have no CFG depth; project prints ? instead of the reference linear counter."
+    },
+    {
+      "name": "empty",
+      "source": "{skip;}",
+      "instructions": [],
+      "listing": "",
+      "expected": ""
+    }
+  ]
+}

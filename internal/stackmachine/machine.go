@@ -11,7 +11,8 @@ var errStack = errors.New("ERROR: stack exhausted")
 
 type StackMachine struct {
 	stack              []runtime.Value
-	memory             map[string]runtime.Value
+	memory             namespace
+	scopes             []namespace
 	instructions       []instruction
 	instructionPointer int32
 	labels             map[string]int32
@@ -19,7 +20,8 @@ type StackMachine struct {
 
 func (m *StackMachine) Run(input io.Reader, output io.Writer) error {
 	m.stack = nil
-	m.memory = make(map[string]runtime.Value)
+	m.memory = namespace{make(map[string]runtime.Value)}
+	m.scopes = nil
 	m.instructionPointer = 0
 	values, err := runtime.ReadInput(input)
 	if err != nil {
@@ -71,6 +73,24 @@ func (m *StackMachine) run(input []runtime.Value) ([]runtime.Value, error) {
 		case "JMP", "JZ", "JNZ":
 			err = m.jump(inst.opcode, inst.operand)
 		case "LABEL":
+		case "DUP":
+			if len(m.stack) == 0 {
+				err = errStack
+			} else {
+				m.stack = append(m.stack, m.stack[len(m.stack)-1])
+			}
+		case "DROP":
+			_, err = m.pop()
+		case "PATT":
+			err = m.testPattern(inst)
+		case "SCOPE", "ENTER", "LEAVE":
+			err = m.scope(inst.opcode)
+		case "MF":
+			var value runtime.Value
+			value, err = m.pop()
+			if err == nil {
+				err = runtime.MatchFailure(value)
+			}
 		}
 		if err != nil {
 			return nil, err
@@ -92,12 +112,13 @@ func (m *StackMachine) pop() (runtime.Value, error) {
 }
 
 func (m *StackMachine) load(name string) error {
-	v, exists := m.memory[name]
-	if !exists {
-		return fmt.Errorf("ERROR: variable \"%s\" is undefined", name)
+	for i := len(m.memory) - 1; i >= 0; i-- {
+		if value, exists := m.memory[i][name]; exists {
+			m.stack = append(m.stack, value)
+			return nil
+		}
 	}
-	m.stack = append(m.stack, v)
-	return nil
+	return fmt.Errorf("ERROR: variable \"%s\" is undefined", name)
 }
 
 func (m *StackMachine) store(name string) error {
@@ -105,7 +126,16 @@ func (m *StackMachine) store(name string) error {
 	if err != nil {
 		return err
 	}
-	m.memory[name] = v
+	if len(m.memory) == 0 {
+		return errors.New("ERROR: scope exhausted")
+	}
+	for i := len(m.memory) - 1; i >= 0; i-- {
+		if _, exists := m.memory[i][name]; exists {
+			m.memory[i][name] = v
+			return nil
+		}
+	}
+	m.memory[0][name] = v
 	return nil
 }
 

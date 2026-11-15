@@ -35,12 +35,12 @@ func TestSExpressionUnderflow(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		machine := newMachine(t, string(code))
+		machine := uncheckedMachine(t, string(code))
 		if err := machine.Run(strings.NewReader(""), &bytes.Buffer{}); err != errStack {
 			t.Fatalf("%d arguments: %v", available, err)
 		}
 	}
-	machine := newMachine(t, `[{"SEXP":["Huge",2147483647]}]`)
+	machine := uncheckedMachine(t, `[{"SEXP":["Huge",2147483647]}]`)
 	if err := machine.Run(strings.NewReader(""), &bytes.Buffer{}); err != errStack {
 		t.Fatalf("large count: %v", err)
 	}

@@ -57,7 +57,7 @@ func TestRunClearsState(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			machine := newMachine(t, tc.program)
+			machine := uncheckedMachine(t, tc.program)
 			if err := machine.Run(strings.NewReader("1"), io.Discard); (err != nil) != tc.firstError {
 				t.Fatalf("first run: %v", err)
 			}
@@ -117,6 +117,15 @@ func (r failingReader) Read([]byte) (int, error) { return 0, r.err }
 func newMachine(t *testing.T, program string) *StackMachine {
 	t.Helper()
 	machine, err := NewStackMachine([]byte(program))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return machine
+}
+
+func uncheckedMachine(t *testing.T, program string) *StackMachine {
+	t.Helper()
+	machine, err := parseProgram([]byte(program))
 	if err != nil {
 		t.Fatal(err)
 	}
