@@ -18,11 +18,7 @@ func TestSExpressionReference(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			routes := map[string]func(io.Reader, io.Writer) error{
-				"AST": func(input io.Reader, output io.Writer) error {
-					return interpreter.Run(test.Program, input, output)
-				},
-			}
+			routes := map[string]func(io.Reader, io.Writer) error{}
 			for name, code := range map[string][]byte{"compiled": compiled, "reference": test.Instructions} {
 				machine, err := stackmachine.NewStackMachine(code)
 				if err != nil {

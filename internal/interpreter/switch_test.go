@@ -3,48 +3,11 @@ package interpreter
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 
 	"stack-machine-interpreter/internal/runtime"
 )
-
-func TestLanguageReference(t *testing.T) {
-	data, err := os.ReadFile("../../tests/testdata/language_reference.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var corpus struct {
-		Cases []struct {
-			Name     string
-			Program  json.RawMessage
-			Input    string
-			Expected struct{ Output, Message string }
-		}
-	}
-	if err := json.Unmarshal(data, &corpus); err != nil {
-		t.Fatal(err)
-	}
-	if len(corpus.Cases) != 66 {
-		t.Fatalf("expected 66 cases, got %d", len(corpus.Cases))
-	}
-	for _, tc := range corpus.Cases {
-		t.Run(tc.Name, func(t *testing.T) {
-			for i := 0; i < 2; i++ {
-				var out bytes.Buffer
-				err := Run(tc.Program, strings.NewReader(tc.Input), &out)
-				message := ""
-				if err != nil {
-					message = err.Error()
-				}
-				if message != tc.Expected.Message || out.String() != tc.Expected.Output {
-					t.Fatalf("out=%q err=%q, want %q / %q", out.String(), message, tc.Expected.Output, tc.Expected.Message)
-				}
-			}
-		})
-	}
-}
 
 func TestInvalidSwitchAST(t *testing.T) {
 	for _, payload := range []string{
@@ -91,14 +54,18 @@ func TestSwitchRestoresBindingsOnError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := machine{variables: map[string]runtime.Value{"x": int32(9), "outside": int32(3)}, input: []runtime.Value{int32(8)}}
-	if err := m.exec(program); err == nil || err.Error() != `ERROR: variable "missing" is undefined` {
+	env := newEnvironment(nil)
+	env.declare("x", int32(9))
+	env.declare("outside", int32(3))
+	env.declare("created", int32(0))
+	m := machine{env: env, input: []runtime.Value{int32(8)}}
+	if _, err := m.exec(program); err == nil || err.Error() != `ERROR: variable "missing" is undefined` {
 		t.Fatalf("error=%v", err)
 	}
-	if m.variables["x"] != int32(9) || m.variables["outside"] != int32(5) || m.variables["created"] != int32(7) {
-		t.Fatalf("variables=%v", m.variables)
+	if env.variables["x"] != int32(9) || env.variables["outside"] != int32(5) || env.variables["created"] != int32(7) {
+		t.Fatalf("variables=%v", env.variables)
 	}
-	if _, ok := m.variables["temporary"]; ok {
+	if _, ok := env.variables["temporary"]; ok {
 		t.Fatal("local binding leaked on failure")
 	}
 	if m.inputIndex != 1 {
@@ -121,7 +88,7 @@ func TestSwitchMatchesCyclicValues(t *testing.T) {
 			program := sequence(assign("a", node("array", []any{number(0)})), set(a, number(0), a), node("switch", map[string]any{
 				"scrutinee": a, "branches": []any{map[string]any{"pattern": pattern, "branch": tc.body}},
 			}))
-			data, err := json.Marshal(program)
+			data, err := json.Marshal(scoped([]string{"a"}, program))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -7,10 +7,18 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 )
 
 type Value = any
+
+// Function lets the runtime format a function without depending on its AST.
+type Function interface{ Parameters() []string }
+
+type operandTypeError struct{ operator, left, right string }
+
+func (e *operandTypeError) Error() string {
+	return fmt.Sprintf(`ERROR: binary operator "%s" is applied to %s and %s`, e.operator, e.left, e.right)
+}
 
 type array struct{ elements []Value }
 type sexpression struct {
@@ -26,7 +34,9 @@ func format(v Value, active map[Value]bool) (string, error) {
 	case int32:
 		return strconv.FormatInt(int64(v), 10), nil
 	case []byte:
-		return string(v), nil
+		return `"` + string(v) + `"`, nil
+	case Function:
+		return "fun (" + strings.Join(v.Parameters(), ", ") + ")", nil
 	case *sexpression:
 		if active[v] {
 			return "", errSExpressionCycle
@@ -62,7 +72,7 @@ func format(v Value, active map[Value]bool) (string, error) {
 				return "", err
 			}
 		}
-		return "[" + strings.Join(elements, "; ") + "]", nil
+		return "[" + strings.Join(elements, ", ") + "]", nil
 	default:
 		return "", fmt.Errorf("runtime: unsupported value %T", v)
 	}
@@ -103,12 +113,14 @@ func formatList(v *sexpression, active map[Value]bool) (string, bool, error) {
 	}
 }
 
-func formatted(v Value) (string, error) { return format(v, make(map[Value]bool)) }
+func Format(v Value) (string, error) {
+	return format(v, make(map[Value]bool))
+}
 func Integer(v Value) (int32, error) {
 	if n, ok := v.(int32); ok {
 		return n, nil
 	}
-	text, err := formatted(v)
+	text, err := Format(v)
 	if err != nil {
 		return 0, err
 	}
@@ -124,18 +136,22 @@ func Length(v Value) (int32, error) {
 	case *sexpression:
 		return int32(len(v.args)), nil
 	default:
-		text, err := formatted(v)
+		text, err := Format(v)
 		if err != nil {
 			return 0, err
 		}
-		return 0, fmt.Errorf("ERROR: array/string value expected but \"%s\" is given", text)
+		return 0, fmt.Errorf(`ERROR: array/string/sexp value expected but "%s" given`, text)
 	}
 }
 
 func checkIndex(v Value, index int32) error {
 	n, err := Length(v)
 	if err != nil {
-		return err
+		text, formatErr := Format(v)
+		if formatErr != nil {
+			return formatErr
+		}
+		return fmt.Errorf(`ERROR: array/string value expected but "%s" is given`, text)
 	}
 	if index < 0 || index >= n {
 		return fmt.Errorf("ERROR: index %d is out of bounds [0, %d)", index, n)
@@ -234,6 +250,10 @@ func Binary(op string, left, right Value) (Value, error) {
 		}
 		c, err := compare(diagnosticOp, left, right, make(map[valuePair]bool))
 		if err != nil {
+			var mismatch *operandTypeError
+			if op == "==" && errors.As(err, &mismatch) {
+				return int32(0), nil
+			}
 			return nil, err
 		}
 		result := false
@@ -318,33 +338,22 @@ func add(left, right Value) (Value, error) {
 }
 
 func binaryTypeError(op string, left, right Value) error {
-	l, err := formatted(left)
+	l, err := Format(left)
 	if err != nil {
 		return err
 	}
-	r, err := formatted(right)
+	r, err := Format(right)
 	if err != nil {
 		return err
 	}
-	return fmt.Errorf("ERROR: binary operator \"%s\" is applied to %s and %s", op, l, r)
+	return &operandTypeError{operator: op, left: l, right: r}
 }
 
-func decodeText(raw string) string {
-	raw = strings.TrimPrefix(raw, "\ufeff")
-	if utf8.ValidString(raw) {
-		return raw
-	}
+func decodeText(text string) string {
+	// The reference replaces each invalid UTF-8 byte separately.
 	var out strings.Builder
-	for len(raw) > 0 {
-		r, size := utf8.DecodeRuneInString(raw)
-		if r == utf8.RuneError && size == 1 {
-			// Replace an incomplete UTF-8 prefix once, as TextDecoder does.
-			for size < len(raw) && !utf8.FullRuneInString(raw[:size+1]) {
-				size++
-			}
-		}
+	for _, r := range text {
 		out.WriteRune(r)
-		raw = raw[size:]
 	}
 	return out.String()
 }
@@ -398,7 +407,7 @@ func Set(object, index, v Value) error {
 			return err
 		}
 		if n < 0 || n > 255 {
-			return errors.New(`Invalid_argument("Char.chr")`)
+			return errors.New("ERROR: Char.chr")
 		}
 		object[i] = byte(n)
 	default:
@@ -419,12 +428,12 @@ func WriteOutput(output io.Writer, values []Value) error {
 	results := make([]string, len(values))
 	for i, v := range values {
 		var err error
-		results[i], err = formatted(v)
+		results[i], err = Format(v)
 		if err != nil {
 			return err
 		}
 	}
-	text := decodeText(strings.Join(results, "; "))
+	text := decodeText(strings.Join(results, ", "))
 	if text == "" {
 		return nil
 	}

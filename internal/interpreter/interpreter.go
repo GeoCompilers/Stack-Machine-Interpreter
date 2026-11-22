@@ -6,7 +6,8 @@ import (
 )
 
 type machine struct {
-	variables  map[string]runtime.Value
+	env        *environment
+	frame      *environment
 	input      []runtime.Value
 	inputIndex int
 	output     []runtime.Value
@@ -21,8 +22,8 @@ func Run(programJSON []byte, input io.Reader, output io.Writer) error {
 	if err != nil {
 		return err
 	}
-	m := machine{variables: make(map[string]runtime.Value), input: values}
-	if err := m.exec(program); err != nil {
+	m := machine{env: newEnvironment(nil), input: values}
+	if _, err := m.exec(program); err != nil {
 		return runtime.NormalizeError(err)
 	}
 	return runtime.WriteOutput(output, m.output)

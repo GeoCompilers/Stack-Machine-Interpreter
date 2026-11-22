@@ -199,7 +199,7 @@ func match(pattern *Pattern, value Value, bindings map[string]Value) bool {
 }
 
 func MatchFailure(value Value) error {
-	text, err := formatted(value)
+	text, err := Format(value)
 	if err != nil {
 		return err
 	}

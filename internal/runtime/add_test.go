@@ -60,8 +60,8 @@ func TestAdditionTypeErrors(t *testing.T) {
 		left, right Value
 		message     string
 	}{
-		{NewArray([]Value{int32(1)}), NewString("x"), `ERROR: binary operator "+" is applied to [1] and x`},
-		{NewString("x"), NewSExpression("Leaf", nil), `ERROR: binary operator "+" is applied to x and Leaf`},
+		{NewArray([]Value{int32(1)}), NewString("x"), `ERROR: binary operator "+" is applied to [1] and "x"`},
+		{NewString("x"), NewSExpression("Leaf", nil), `ERROR: binary operator "+" is applied to "x" and Leaf`},
 	} {
 		if _, err := Binary("+", tc.left, tc.right); err == nil || err.Error() != tc.message {
 			t.Fatalf("error=%v want=%q", err, tc.message)

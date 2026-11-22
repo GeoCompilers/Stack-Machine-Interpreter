@@ -1,62 +1,60 @@
 # Интерпретатор и компилятор L0
 
-Реализация на Go: выполнение JSON AST напрямую или компиляция AST в инструкции
-стековой машины с последующим выполнением. Поддерживаются числа, строки, массивы,
-S-expressions, списки и `switch` с образцами в обоих путях исполнения.
+Реализация на Go с двумя путями исполнения JSON AST:
 
-## Архитектура
-
-- `internal/interpreter` — декодирование и выполнение AST.
-- `internal/compiler` — преобразование AST в JSON инструкций SM.
-- `internal/stackmachine` — проверка глубины стека и выполнение инструкций SM.
+- `internal/interpreter` — новая версия языка: объявления `var`, локальные области,
+  функции как значения, вызовы и `return`.
+- `internal/compiler` → `internal/stackmachine` — компиляция в инструкции и их
+  выполнение; поддержка объявлений и функций здесь ещё предстоит.
 - `internal/runtime` — общие значения, операции, образцы, ввод и вывод.
-- `cmd` — CLI этих трёх программ.
 
-Исходный текст разбирает внешний [референс](https://dboulytchev.github.io/eval.html).
-Наш интерпретатор и компилятор принимают готовый AST.
+Оба пути поддерживают числа, изменяемые строки, массивы, S-expressions, списки
+и `switch`. Исходный текст разбирает внешний [референс](https://dboulytchev.github.io/eval.html).
 
 ## Запуск
 
-Нужен Go версии из `go.mod`. Для `make run`, `make run-sm` и работы с референсом
-также нужен Node.js. Все команды выполняются из корня репозитория.
+Нужны Go версии из `go.mod` и Node.js. Для первой загрузки веб-парсера нужен `curl`;
+закреплённая версия проверяется по SHA-256 и сохраняется в локальный кеш.
 
-Готовый пример через AST-интерпретатор и через компилятор с SM:
+Пример `program.l0` для нового интерпретатора:
 
-```sh
-make run AST=examples/switch.ast.json INPUT=examples/switch.input.txt
-make run-sm AST=examples/switch.ast.json INPUT=examples/switch.input.txt
+```text
+{
+  var n;
+  fun twice(x) { return x * 2; }
+  read(n);
+  write(twice(n));
+  write("done");
+}
 ```
 
-Листинг с глубиной стека после каждой команды:
+При вводе `3` результат — `6, "done"`. Переменные нужно объявлять; свободные имена
+функций ищутся в окружении вызова. `return` немедленно выходит из функции, в том
+числе из вложенного цикла или `switch` — это намеренное исправление поведения сайта.
+Без `return` или при `return;` результат равен `0`.
 
 ```sh
-make compile AST=examples/switch.ast.json FORMAT=text
+make run SOURCE=program.l0 INPUT=input.txt
+make ast SOURCE=program.l0 AST=program.ast.json
+make run AST=program.ast.json INPUT=input.txt
 ```
 
-Добавь `OUTPUT=result.txt`, чтобы сохранить результат в файл. Ввод — значения через
-запятую; если `read` не используется, передавай пустой файл.
+Компилятор пока не поддерживает `scope`, функции и `return`. Команды
+`make compile SOURCE=program.l0 FORMAT=text` и `make run-sm SOURCE=program.l0 INPUT=input.txt`
+могут завершаться ошибкой на новых узлах AST. Runtime уже использует новые общие правила;
+совместимость со старыми ожиданиями компилятора и SM временно не поддерживается.
 
-Сборка и прямой запуск без Node.js:
+`compile` и `run-sm` также принимают `AST=...`. `OUTPUT=result.txt` сохраняет
+результат исполнения; `CODE=code.json` — результат компиляции. Ввод — значения
+через запятую; без `read` передавай пустой файл.
 
-```sh
-make build-interpreter build-compiler build
-./interpreter.exe -code examples/switch.ast.json -input examples/switch.input.txt
-./compiler.exe -code examples/switch.ast.json -output code.json
-./main.exe -code code.json -input examples/switch.input.txt
-```
+Все команды используют один веб-парсер с функциями. `REFERENCE_JS=/path/to/L0.js`
+явно выбирает свой файл. `REFERENCE=docker` оставляет прежний Docker-парсер
+без новых возможностей.
 
-Запуск исходника (по умолчанию используется новый веб-парсер):
-
-```sh
-make run SOURCE=program.txt INPUT=input.txt
-make run-sm SOURCE=program.txt INPUT=input.txt
-```
-
-`run` исполняет AST напрямую; `run-sm` компилирует AST нашим компилятором и запускает
-SM. Веб-референс только преобразует исходник в AST. Закреплённый `L0.js` загружается
-автоматически при первом запуске из исходника (нужен `curl`), затем используется
-локальный кеш. Docker можно выбрать явно: `REFERENCE=docker`.
-
-Проверки: `make test` (Go), `make test-workflow` (запуск),
-`make test-reference` (сохранённые файлы и актуальный референс). Остальные команды: `make help`.
-Техническое описание `switch`: [SWITCH.md](SWITCH.md).
+Проверки интерпретатора: `go test ./internal/runtime ./internal/interpreter ./cmd/interpreter`.
+Также доступны `make test-workflow` и `make test-reference`.
+Полный `make test` пока содержит старые ожидания компилятора и SM и может падать.
+Последняя проверяет исторические корпуса SM и новый корпус интерпретатора;
+известные отличия от сайта записаны отдельно от наблюдений референса.
+Сборка без Node.js: `make build-interpreter build-compiler build`. Команды: `make help`.

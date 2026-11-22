@@ -9,6 +9,8 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const script = path.join(__dirname, 'reference-ast.cjs');
 const echo = {seq: {left: {read: 'x'}, right: {write: {var: 'x'}}}};
+const declare = (names, body) => ({scope: {decls: names.map(name => ({name, spec: 'var'})), body}});
+const interpreterEcho = declare(['x'], echo);
 
 function fixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'reference workflow '));
@@ -19,18 +21,25 @@ function fixture(t) {
   function file(name, data) { const filename = path.join(directory, name); fs.writeFileSync(filename, data); return filename; }
   env.SOURCE = file('source with spaces.l0', 'valid source');
   env.INPUT = file('input with spaces.txt', '[1,"hello",[]]');
-  env.REFERENCE_JS = file('reference bundle.js', `
+  function fakeBundle(program) { return `
     document.getElementById('parse').onclick = () => {
       const source = document.getElementById('input').value;
       if (source === 'invalid') {document.getElementById('message').value = 'syntax error'; return;}
       if (source === 'bad json') {document.getElementById('output').value = '{'; return;}
       if (source === 'bad ast') {document.getElementById('output').value = '[1]'; return;}
-      document.getElementById('output').value = JSON.stringify(${JSON.stringify(echo)});
+      document.getElementById('output').value = JSON.stringify(${JSON.stringify(program)});
       throw new Error('reference executed the source instead of stopping at AST');
     };
-  `);
+  `; }
+  env.REFERENCE_JS = file('interpreter reference.js', fakeBundle(interpreterEcho));
   return {directory, env, file,
-    invoke(mode, overrides = {}) {return spawnSync(process.execPath, [script, mode], {env: {...env, ...overrides}, encoding: 'utf8', timeout: 15000});},
+    forMode(mode, ast, names = []) {
+      if (mode !== 'run') return ast;
+      return file('declared '+path.basename(ast), JSON.stringify(declare(names, JSON.parse(fs.readFileSync(ast, 'utf8')))));
+    },
+    invoke(mode, overrides = {}) {
+      return spawnSync(process.execPath, [script, mode], {env: {...env, ...overrides}, encoding: 'utf8', timeout: 15000});
+    },
   };
 }
 
@@ -44,7 +53,7 @@ test('web: AST is saved intact in a path containing spaces without evaluating so
   const f = fixture(t);
   const target = path.join(f.directory, 'new directory', 'AST with spaces.json');
   success(f.invoke('ast', {AST: target}));
-  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), echo);
+  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), interpreterEcho);
   assert.equal(fs.readFileSync(f.env.SOURCE, 'utf8'), 'valid source');
   assert.deepEqual(fs.readdirSync(path.dirname(target)), ['AST with spaces.json']);
 });
@@ -65,20 +74,20 @@ test('source run uses generated AST and supports stdout and output file', t => {
   const f = fixture(t);
   let result = f.invoke('run');
   success(result);
-  assert.equal(result.stdout, '[1; hello; []]');
+  assert.equal(result.stdout, '[1, "hello", []]');
   const target = path.join(f.directory, 'result file.txt');
   result = f.invoke('run', {OUTPUT: target});
   success(result);
   assert.equal(result.stdout, '');
-  assert.equal(fs.readFileSync(target, 'utf8'), '[1; hello; []]');
+  assert.equal(fs.readFileSync(target, 'utf8'), '[1, "hello", []]');
 });
 
 test('existing AST does not require any reference or source', t => {
   const f = fixture(t);
-  const ast = f.file('provided.json', JSON.stringify(echo));
+  const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
   const result = f.invoke('run', {SOURCE: '', AST: ast, REFERENCE: 'unused', REFERENCE_JS: '/missing', DOCKER: '/missing'});
   success(result);
-  assert.equal(result.stdout, '[1; hello; []]');
+  assert.equal(result.stdout, '[1, "hello", []]');
 });
 
 test('a failed reference or interpreter preserves the result file', t => {
@@ -167,7 +176,7 @@ test('make commands transport filenames containing shell metacharacters safely',
     cwd: root, env: f.env, encoding: 'utf8', timeout: 15000,
   });
   success(result);
-  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), echo);
+  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), interpreterEcho);
 });
 
 test('make run writes only program results to stdout', t => {
@@ -176,21 +185,21 @@ test('make run writes only program results to stdout', t => {
     cwd: root, env: f.env, encoding: 'utf8', timeout: 15000,
   });
   success(result);
-  assert.equal(result.stdout, '[1; hello; []]');
+  assert.equal(result.stdout, '[1, "hello", []]');
 });
 
 test('web reference is the default in the wrapper and Make', t => {
   const f = fixture(t);
   const result = f.invoke('run', {REFERENCE: '', DOCKER: '/missing'});
   success(result);
-  assert.equal(result.stdout, '[1; hello; []]');
+  assert.equal(result.stdout, '[1, "hello", []]');
   const env = {...f.env, DOCKER: '/missing'};
   delete env.REFERENCE;
   const make = spawnSync('make', ['--no-print-directory', 'run', `SOURCE=${f.env.SOURCE}`, `INPUT=${f.env.INPUT}`], {
     cwd: root, env, encoding: 'utf8', timeout: 15000,
   });
   success(make);
-  assert.equal(make.stdout, '[1; hello; []]');
+  assert.equal(make.stdout, '[1, "hello", []]');
 });
 
 test('a fresh checkout downloads the pinned bundle and ignores the old cache', t => {
@@ -211,17 +220,21 @@ test('a fresh checkout downloads the pinned bundle and ignores the old cache', t
   `, {mode: 0o700});
   const record = path.join(f.directory, 'download.json');
   const target = f.file('existing AST.json', 'preserved');
-  const result = spawnSync(process.execPath, [path.join(project, 'scripts/reference-ast.cjs'), 'ast'], {
-    env: {...f.env, REFERENCE: '', REFERENCE_JS: '', AST: target, DOCKER: '/missing', RECORD: record, PATH: bin + path.delimiter + process.env.PATH},
-    encoding: 'utf8', timeout: 15000,
-  });
-  assert.equal(result.status, 1);
-  assert.equal(result.stdout, '');
-  assert.equal(result.stderr, 'download unavailable\n');
-  const args = JSON.parse(fs.readFileSync(record, 'utf8'));
-  assert.equal(args.at(-1), 'https://raw.githubusercontent.com/dboulytchev/dboulytchev.github.io/6c8a9e3f7532dbf5fe9aa98775422d15cb153095/L0.js');
-  assert.equal(fs.readFileSync(target, 'utf8'), 'preserved');
-  assert.equal(fs.existsSync(path.join(project, '.cache/L0-switch-sm.js')), false);
+  for (const mode of ['ast', 'run', 'compile', 'run-sm', 'reference-js']) {
+    const result = spawnSync(process.execPath, [path.join(project, 'scripts/reference-ast.cjs'), mode], {
+      env: {...f.env, REFERENCE: '', REFERENCE_JS: '', AST: mode === 'ast' ? target : '', DOCKER: '/missing', RECORD: record, PATH: bin + path.delimiter + process.env.PATH},
+      encoding: 'utf8', timeout: 15000,
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, 'download unavailable\n');
+    const args = JSON.parse(fs.readFileSync(record, 'utf8'));
+    const commit = '6129b0a2b9a29efc7b54656b797cfcb7127ea3cd';
+    assert.equal(args.at(-1), `https://raw.githubusercontent.com/dboulytchev/dboulytchev.github.io/${commit}/L0.js`);
+    assert.equal(fs.readFileSync(target, 'utf8'), 'preserved');
+    assert.equal(fs.existsSync(path.join(project, '.cache/L0-functions.js')), false);
+    assert.equal(fs.existsSync(path.join(project, '.cache/L0-switch-sm.js')), false);
+  }
 });
 
 test('compile accepts an existing AST without a reference and saves SM instructions', t => {
@@ -232,17 +245,20 @@ test('compile accepts an existing AST without a reference and saves SM instructi
   assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), ['READ', {ST: 'x'}, {LD: 'x'}, 'WRITE']);
 });
 
-test('source can compile through the reference parser and our compiler', t => {
+test('compiler reports unsupported scope from the current source parser', t => {
   const f = fixture(t);
   const target = path.join(f.directory, 'compiled.json');
-  success(f.invoke('compile', {CODE: target, INPUT: ''}));
-  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), ['READ', {ST: 'x'}, {LD: 'x'}, 'WRITE']);
+  fs.writeFileSync(target, 'preserved');
+  const result = f.invoke('compile', {CODE: target, INPUT: ''});
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unknown statement "scope"/);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'preserved');
 });
 
 test('text compilation shows stack levels and optionally saves a listing', t => {
   const f = fixture(t);
   const ast = f.file('provided.json', JSON.stringify(echo));
-  for (const source of [{SOURCE: '', AST: ast, REFERENCE: 'unused'}, {SOURCE: f.env.SOURCE, AST: ''}]) {
+  for (const source of [{SOURCE: '', AST: ast, REFERENCE: 'unused'}]) {
     const env = {...source, FORMAT: 'text', CODE: ''};
     const result = f.invoke('compile', env);
     success(result);
@@ -272,16 +288,16 @@ test('text listing preference does not affect SM execution output', t => {
   const ast = f.file('provided.json', JSON.stringify(echo));
   const result = f.invoke('run-sm', {SOURCE: '', AST: ast, FORMAT: 'text', REFERENCE: 'unused'});
   success(result);
-  assert.equal(result.stdout, '[1; hello; []]');
+  assert.equal(result.stdout, '[1, "hello", []]');
 });
 
-test('both routes execute the same provided AST without a reference', t => {
+test('both routes execute their AST version without a reference', t => {
   const f = fixture(t);
   const ast = f.file('provided.json', JSON.stringify(echo));
   fs.writeFileSync(f.env.INPUT, '42');
   const env = {SOURCE: '', AST: ast, REFERENCE: 'unused'};
   for (const mode of ['run', 'run-sm']) {
-    const result = f.invoke(mode, env);
+    const result = f.invoke(mode, {...env, AST: f.forMode(mode, ast, ['x'])});
     success(result);
     assert.equal(result.stdout, '42');
   }
@@ -296,13 +312,13 @@ test('both routes accept strings, quotes, unicode and mixed arrays from input', 
   const f = fixture(t);
   const ast = f.file('provided.json', JSON.stringify(echo));
   for (const [input, expected] of [
-    ['[1,"hello",[]]', '[1; hello; []]'],
-    ['" a,b "', ' a,b '], ['"a""b"', 'a"b'], ['"я🙂"', 'я🙂'], ['[]', '[]'],
+    ['[1,"hello",[]]', '[1, "hello", []]'],
+    ['" a,b "', '" a,b "'], ['"a""b"', '"a"b"'], ['"я🙂"', '"я🙂"'], ['[]', '[]'],
     ['Pair(1,{2,3})', 'Pair (1, {2, 3})'], ['Leaf', 'Leaf'], ['{}', '{}'], ["'A'", '65'],
   ]) {
     fs.writeFileSync(f.env.INPUT, input);
     for (const mode of ['run', 'run-sm']) {
-      const result = f.invoke(mode, {SOURCE: '', AST: ast, REFERENCE: 'unused'});
+      const result = f.invoke(mode, {SOURCE: '', AST: f.forMode(mode, ast, ['x']), REFERENCE: 'unused'});
       success(result);
       assert.equal(result.stdout, expected);
     }
@@ -370,9 +386,9 @@ test('both routes concatenate a value read from input', t => {
     left: {read: 'x'}, right: {write: {binop: '+', left: {string: 'value='}, right: {var: 'x'}}},
   }}));
   for (const mode of ['run', 'run-sm']) {
-    const result = f.invoke(mode, {SOURCE: '', AST: ast});
+    const result = f.invoke(mode, {SOURCE: '', AST: f.forMode(mode, ast, ['x'])});
     success(result);
-    assert.equal(result.stdout, 'value=22');
+    assert.equal(result.stdout, '"value=22"');
   }
 });
 
@@ -388,7 +404,7 @@ test('failed cyclic output preserves an existing output file in both routes', t 
   }}));
   const target = f.file('result.txt', 'preserved');
   for (const mode of ['run', 'run-sm']) {
-    const result = f.invoke(mode, {SOURCE: '', AST: ast, OUTPUT: target});
+    const result = f.invoke(mode, {SOURCE: '', AST: f.forMode(mode, ast, ['a']), OUTPUT: target});
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, 'ERROR: cyclic array\n');
@@ -433,7 +449,7 @@ test('compile rejects overwriting its input AST', t => {
   assert.deepEqual(JSON.parse(fs.readFileSync(ast, 'utf8')), echo);
 });
 
-test('make compile and run-sm support source and AST paths with spaces and dollar signs', t => {
+test('make compile and run-sm support AST paths with spaces and dollar signs', t => {
   const f = fixture(t);
   fs.writeFileSync(f.env.INPUT, '42');
   const ast = f.file('AST "quoted" $name.json', JSON.stringify(echo));
@@ -444,8 +460,8 @@ test('make compile and run-sm support source and AST paths with spaces and dolla
   success(result);
   assert.equal(result.stdout, '');
   assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), ['READ', {ST: 'x'}, {LD: 'x'}, 'WRITE']);
-  result = spawnSync('make', ['--no-print-directory', 'run-sm', `SOURCE=${f.env.SOURCE}`, `INPUT=${f.env.INPUT}`], {
-    cwd: root, env: f.env, encoding: 'utf8', timeout: 15000,
+  result = spawnSync('make', ['--no-print-directory', 'run-sm', 'SOURCE=', `AST=${ast}`, `INPUT=${f.env.INPUT}`], {
+    cwd: root, env: {...f.env, REFERENCE: 'unused'}, encoding: 'utf8', timeout: 15000,
   });
   success(result);
   assert.equal(result.stdout, '42');

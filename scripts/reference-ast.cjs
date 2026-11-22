@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {loadBundle, saveFile} = require('./reference-bundle.cjs');
+const {loadBundle, saveFile, reference} = require('./reference-bundle.cjs');
 const {ensureStack, runReference} = require('./reference-runner.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -11,9 +11,7 @@ const image = process.env.REFERENCE_IMAGE || 'dboulytchev/pl-platforms@sha256:14
 const platform = process.env.REFERENCE_PLATFORM || 'linux/amd64';
 const backend = process.env.REFERENCE || 'web';
 const docker = process.env.DOCKER || 'docker';
-const defaultReference = path.join(root, '.cache/L0-switch-sm.js');
-const referenceURL = 'https://raw.githubusercontent.com/dboulytchev/dboulytchev.github.io/6c8a9e3f7532dbf5fe9aa98775422d15cb153095/L0.js';
-const referenceHash = '818789915c149d7a615ff1bc69dbc396f1027a4ac6cf9a82809784e338823378';
+const defaultReference = path.join(root, '.cache', reference.filename);
 
 function required(name) {
   const value = process.env[name];
@@ -53,8 +51,8 @@ function webBundle(refresh = false) {
   const filename = process.env.REFERENCE_JS || defaultReference;
   if (!refresh && path.resolve(filename) !== defaultReference) return fs.readFileSync(filename, 'utf8');
   return loadBundle(filename, {
-    sha256: referenceHash, refresh,
-    download: () => execute('curl', ['-fLsS', '--max-time', '30', referenceURL], {encoding: null}).stdout,
+    sha256: reference.sha256, refresh,
+    download: () => execute('curl', ['-fLsS', '--max-time', '30', reference.url], {encoding: null}).stdout,
   }).toString('utf8');
 }
 

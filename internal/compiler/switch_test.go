@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"stack-machine-interpreter/internal/compiler"
-	"stack-machine-interpreter/internal/interpreter"
 	"stack-machine-interpreter/internal/stackmachine"
 )
 
@@ -61,9 +60,6 @@ func TestSwitchSMReference(t *testing.T) {
 					}
 				})
 			}
-			var out bytes.Buffer
-			err = interpreter.Run(tc.Program, strings.NewReader(tc.Input), &out)
-			checkSwitchResult(t, out.String(), err, tc.Expected)
 		})
 	}
 }

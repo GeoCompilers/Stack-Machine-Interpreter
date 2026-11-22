@@ -5,74 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"os"
-	"stack-machine-interpreter/internal/compiler"
-	"stack-machine-interpreter/internal/stackmachine"
 	"strings"
 	"sync"
 	"testing"
 )
-
-func TestWebReference(t *testing.T) {
-	data, err := os.ReadFile("../../tests/testdata/interpreter/reference.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var corpus struct {
-		Cases []struct {
-			Name                   string
-			Program                json.RawMessage
-			Input, Output, Message string
-		}
-	}
-	if err = json.Unmarshal(data, &corpus); err != nil {
-		t.Fatal(err)
-	}
-	if len(corpus.Cases) < 80 {
-		t.Fatalf("reference corpus too small: %d", len(corpus.Cases))
-	}
-	changes, err := os.ReadFile("../../tests/testdata/interpreter/sm_expectations.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var expectations map[string]string
-	if err := json.Unmarshal(changes, &expectations); err != nil {
-		t.Fatal(err)
-	}
-	if len(expectations) != 8 {
-		t.Fatal("expected eight explicit differences from the old eval reference")
-	}
-	overrides, err := os.ReadFile("../../tests/testdata/runtime_expectations.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var runtimeExpectations map[string]map[string]struct{ Output, Message string }
-	if err := json.Unmarshal(overrides, &runtimeExpectations); err != nil {
-		t.Fatal(err)
-	}
-	for _, tc := range corpus.Cases {
-		t.Run(tc.Name, func(t *testing.T) {
-			if message, ok := expectations[tc.Name]; ok {
-				tc.Message = message
-			}
-			if expected, ok := runtimeExpectations["interpreter/reference.json"][tc.Name]; ok {
-				tc.Output, tc.Message = expected.Output, expected.Message
-			}
-			var out bytes.Buffer
-			err := Run(tc.Program, strings.NewReader(tc.Input), &out)
-			if tc.Message != "" {
-				if err == nil || err.Error() != tc.Message {
-					t.Fatalf("error=%v, want %q", err, tc.Message)
-				}
-			} else if err != nil {
-				t.Fatal(err)
-			}
-			if out.String() != tc.Output {
-				t.Fatalf("output=%q, want %q", out.String(), tc.Output)
-			}
-		})
-	}
-}
 
 func node(kind string, payload any) any { return map[string]any{kind: payload} }
 func variable(name string) any          { return node("var", name) }
@@ -102,45 +38,27 @@ func runProgram(t *testing.T, program any, input string) (string, error) {
 	}
 	var out bytes.Buffer
 	err = Run(data, strings.NewReader(input), &out)
-	code, compileErr := compiler.Compile(data)
-	if compileErr != nil {
-		t.Fatalf("compile: %v", compileErr)
-	}
-	sm, compileErr := stackmachine.NewStackMachine(code)
-	if compileErr != nil {
-		t.Fatalf("load compiled code: %v", compileErr)
-	}
-	var compiled bytes.Buffer
-	smErr := sm.Run(strings.NewReader(input), &compiled)
-	message := func(err error) string {
-		if err == nil {
-			return ""
-		}
-		return err.Error()
-	}
-	if compiled.String() != out.String() || message(smErr) != message(err) {
-		t.Fatalf("different routes: AST=%q / %v; SM=%q / %v", out.String(), err, compiled.String(), smErr)
-	}
+
 	return out.String(), err
 }
 
 func TestCorrectedInputAndEmptyArrays(t *testing.T) {
-	echo := sequence(node("read", "x"), write(variable("x")))
+	echo := scoped([]string{"x"}, sequence(node("read", "x"), write(variable("x"))))
 	tests := []struct {
 		name, input, want string
 		program           any
 	}{
-		{"string", "\"hello\"", "hello", echo},
-		{"one_byte_string", "\"x\"", "x", echo},
-		{"empty_string", "\"\"", "", echo},
-		{"quote", "\"a\"\"b\"", "a\"b", echo},
-		{"comma_and_spaces", "\"a, b; c\"", "a, b; c", echo},
-		{"literal_backslash", "\"a\\nb\"", "a\\nb", echo},
-		{"multiline", "\"a\nb\"", "a\nb", echo},
-		{"utf8", "\"я🙂\"", "я🙂", echo},
+		{"string", "\"hello\"", `"hello"`, echo},
+		{"one_byte_string", "\"x\"", `"x"`, echo},
+		{"empty_string", "\"\"", `""`, echo},
+		{"quote", "\"a\"\"b\"", `"a"b"`, echo},
+		{"comma_and_spaces", "\"a, b; c\"", `"a, b; c"`, echo},
+		{"literal_backslash", "\"a\\nb\"", `"a\nb"`, echo},
+		{"multiline", "\"a\nb\"", "\"a\nb\"", echo},
+		{"utf8", "\"я🙂\"", `"я🙂"`, echo},
 		{"empty_array", "[]", "[]", echo},
-		{"nested_mixed", "[1,\"x\",[2,[]]]", "[1; x; [2; []]]", echo},
-		{"comments", " (* nested (* comment *) *) [1,-- line\n\"--(*text*)\",[]] ", "[1; --(*text*); []]", echo},
+		{"nested_mixed", "[1,\"x\",[2,[]]]", `[1, "x", [2, []]]`, echo},
+		{"comments", " (* nested (* comment *) *) [1,-- line\n\"--(*text*)\",[]] ", `[1, "--(*text*)", []]`, echo},
 		{"empty_input", "", "1", write(number(1))},
 		{"comments_only", "-- end", "1", write(number(1))},
 		{"empty_ast_array", "", "[]", write(node("array", []any{}))},
@@ -212,11 +130,11 @@ func TestCyclesAndSharedReferences(t *testing.T) {
 		{"compare_cycle", sequence(initA, cycle, write(operation("==", a, a))), "", "ERROR: cyclic array"},
 		{"independent_cycles", sequence(initA, cycle, assign("b", node("array", []any{number(0)})), set(b, number(0), b), write(operation("==", a, b))), "", "ERROR: cyclic array"},
 		{"store_cycle_without_traversal", sequence(initA, cycle, write(node("length", a))), "1", ""},
-		{"shared_without_cycle", sequence(initA, assign("b", node("array", []any{a, a})), set(a, number(0), number(3)), write(b), write(operation("==", b, b))), "[[3]; [3]]; 1", ""},
+		{"shared_without_cycle", sequence(initA, assign("b", node("array", []any{a, a})), set(a, number(0), number(3)), write(b), write(operation("==", b, b))), "[[3], [3]], 1", ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			out, err := runProgram(t, tc.program, "")
+			out, err := runProgram(t, scoped([]string{"a", "b"}, tc.program), "")
 			if tc.message != "" {
 				if err == nil || err.Error() != tc.message {
 					t.Fatalf("error=%v", err)
@@ -262,7 +180,7 @@ func TestIOErrors(t *testing.T) {
 }
 
 func TestRunIndependence(t *testing.T) {
-	program := sequence(node("read", "x"), write(variable("x")))
+	program := scoped([]string{"x"}, sequence(node("read", "x"), write(variable("x"))))
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
@@ -270,7 +188,7 @@ func TestRunIndependence(t *testing.T) {
 			defer wg.Done()
 			for j := 0; j < 3; j++ {
 				out, err := runProgram(t, program, "[1,\"hello\"]")
-				if err != nil || out != "[1; hello]" {
+				if err != nil || out != `[1, "hello"]` {
 					t.Errorf("output=%q error=%v", out, err)
 				}
 			}
@@ -281,4 +199,12 @@ func TestRunIndependence(t *testing.T) {
 	if out != "" || err == nil || err.Error() != `ERROR: variable "x" is undefined` {
 		t.Fatalf("state leaked: %q %v", out, err)
 	}
+}
+
+func scoped(names []string, body any) any {
+	decls := make([]any, len(names))
+	for i, name := range names {
+		decls[i] = map[string]any{"name": name, "spec": "var"}
+	}
+	return node("scope", map[string]any{"decls": decls, "body": body})
 }

@@ -47,6 +47,11 @@ func decodeExpression(data json.RawMessage) (*expression, error) {
 	}
 	e := &expression{}
 	switch {
+	case f["call"] != nil:
+		if err = f.require("call"); err == nil {
+			e.kind = "call"
+			e.call, err = decodeCall(f["call"])
+		}
 	case f["sexp"] != nil:
 		if err = f.require("sexp", "args"); err != nil {
 			break
@@ -101,7 +106,9 @@ func decodeExpression(data json.RawMessage) (*expression, error) {
 			switch kind {
 			case "const":
 				e.number, err = scalar[int32](payload)
-			case "var", "string":
+			case "var":
+				e.text, err = decodeName(payload)
+			case "string":
 				e.text, err = scalar[string](payload)
 			case "length":
 				e.left, err = decodeExpression(payload)
@@ -146,7 +153,23 @@ func decodeStatement(data json.RawMessage) (*statement, error) {
 		s.kind = kind
 		switch kind {
 		case "read":
-			s.name, err = scalar[string](payload)
+			s.name, err = decodeName(payload)
+		case "scope":
+			err = decodeScope(payload, s)
+		case "call":
+			s.call, err = decodeCall(payload)
+		case "return":
+			if text, textErr := scalar[string](payload); textErr == nil && text == "" {
+				break
+			}
+			var p fields
+			p, err = object(payload)
+			if err == nil {
+				err = p.require("expr")
+			}
+			if err == nil {
+				s.value, err = decodeExpression(p["expr"])
+			}
 		case "write":
 			s.value, err = decodeExpression(payload)
 		case "switch":
@@ -161,7 +184,7 @@ func decodeStatement(data json.RawMessage) (*statement, error) {
 			case "assn":
 				err = p.require("dst", "src")
 				if err == nil {
-					s.name, err = scalar[string](p["dst"])
+					s.name, err = decodeName(p["dst"])
 				}
 				if err == nil {
 					s.value, err = decodeExpression(p["src"])
@@ -253,4 +276,103 @@ func decodeSwitch(data json.RawMessage, s *statement) error {
 		s.branches = append(s.branches, switchBranch{pattern: pattern, body: body})
 	}
 	return nil
+}
+
+func decodeName(data json.RawMessage) (string, error) {
+	name, err := scalar[string](data)
+	if err == nil && name == "" {
+		err = fmt.Errorf("AST: name must not be empty")
+	}
+	return name, err
+}
+
+func decodeCall(data json.RawMessage) (*call, error) {
+	p, err := object(data)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.require("fun", "args"); err != nil {
+		return nil, err
+	}
+	c := &call{}
+	c.name, err = decodeName(p["fun"])
+	if err != nil {
+		return nil, err
+	}
+	raw, err := scalar[[]json.RawMessage](p["args"])
+	if err != nil {
+		return nil, err
+	}
+	for _, data := range raw {
+		arg, err := decodeExpression(data)
+		if err != nil {
+			return nil, err
+		}
+		c.args = append(c.args, arg)
+	}
+	return c, nil
+}
+
+func decodeScope(data json.RawMessage, s *statement) error {
+	p, err := object(data)
+	if err != nil {
+		return err
+	}
+	if err := p.require("decls", "body"); err != nil {
+		return err
+	}
+	raw, err := scalar[[]json.RawMessage](p["decls"])
+	if err != nil {
+		return err
+	}
+	for _, data := range raw {
+		p, err := object(data)
+		if err != nil {
+			return err
+		}
+		if err := p.require("name", "spec"); err != nil {
+			return err
+		}
+		name, err := decodeName(p["name"])
+		if err != nil {
+			return err
+		}
+		decl := declaration{name: name}
+		if spec, specErr := scalar[string](p["spec"]); specErr != nil || spec != "var" {
+			spec, err := object(p["spec"])
+			if err != nil {
+				return err
+			}
+			if err := spec.require("fun"); err != nil {
+				return err
+			}
+			function, err := object(spec["fun"])
+			if err != nil {
+				return err
+			}
+			if err := function.require("args", "body"); err != nil {
+				return err
+			}
+			args, err := scalar[[]json.RawMessage](function["args"])
+			if err != nil {
+				return err
+			}
+			f := &functionValue{}
+			for _, arg := range args {
+				name, err := decodeName(arg)
+				if err != nil {
+					return err
+				}
+				f.args = append(f.args, name)
+			}
+			f.body, err = decodeStatement(function["body"])
+			if err != nil {
+				return err
+			}
+			decl.function = f
+		}
+		s.decls = append(s.decls, decl)
+	}
+	s.first, err = decodeStatement(p["body"])
+	return err
 }

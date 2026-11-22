@@ -38,7 +38,7 @@ func TestSExpressionGraphs(t *testing.T) {
 			write(number(7)), assign("x", sexp("Box", number(1))), write(x), set(x, number(0), x))},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			out, err := runProgram(t, tc.program, "")
+			out, err := runProgram(t, scoped([]string{"x", "tail"}, tc.program), "")
 			message := ""
 			if err != nil {
 				message = err.Error()

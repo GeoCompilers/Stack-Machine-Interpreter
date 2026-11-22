@@ -24,10 +24,10 @@ func call(args ...string) (int, string, string) {
 }
 
 func TestCLIOutput(t *testing.T) {
-	code := fixture(t, "program.json", `{"seq":{"left":{"read":"x"},"right":{"write":{"var":"x"}}}}`)
+	code := fixture(t, "program.json", `{"scope":{"decls":[{"name":"x","spec":"var"}],"body":{"seq":{"left":{"read":"x"},"right":{"write":{"var":"x"}}}}}}`)
 	input := fixture(t, "input.txt", `[1,"hello",[]]`)
 	status, out, diagnostic := call("-code", code, "-input", input)
-	if status != 0 || out != "[1; hello; []]" || diagnostic != "" {
+	if status != 0 || out != `[1, "hello", []]` || diagnostic != "" {
 		t.Fatalf("%d %q %q", status, out, diagnostic)
 	}
 	destination := filepath.Join(t.TempDir(), "result.txt")
@@ -36,7 +36,7 @@ func TestCLIOutput(t *testing.T) {
 		t.Fatalf("%d %q %q", status, out, diagnostic)
 	}
 	b, err := os.ReadFile(destination)
-	if err != nil || string(b) != "[1; hello; []]" {
+	if err != nil || string(b) != `[1, "hello", []]` {
 		t.Fatalf("result=%q error=%v", b, err)
 	}
 }
@@ -131,7 +131,7 @@ func TestExecutable(t *testing.T) {
 	var out, diagnostic bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &diagnostic
-	if err := cmd.Run(); err != nil || out.String() != "hello" || diagnostic.Len() != 0 {
+	if err := cmd.Run(); err != nil || out.String() != `"hello"` || diagnostic.Len() != 0 {
 		t.Fatalf("out=%q stderr=%q error=%v", out.String(), diagnostic.String(), err)
 	}
 	missing := fixture(t, "missing.json", `{"write":{"var":"x"}}`)

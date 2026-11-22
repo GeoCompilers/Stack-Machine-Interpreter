@@ -8,14 +8,14 @@ import (
 
 func TestStructuredInput(t *testing.T) {
 	for _, tc := range []struct{ input, output string }{
-		{`Pair(1,"hello",{2,3})`, `Pair (1, hello, {2, 3})`},
-		{`Leaf, A_B12, Cons(1,Nil)`, `Leaf; A_B12; Cons (1, Nil)`},
-		{`{}, [], {1,Pair(-2,3),[4]}`, `{}; []; {1, Pair (-2, 3), [4]}`},
-		{`Box("a, b""c",{[],{}})`, `Box (a, b"c, {[], {}})`},
-		{"'A', '\\n', '\\t', ''''", `65; 10; 9; 39`},
-		{"' ', '\\'", `32; 92`},
+		{`Pair(1,"hello",{2,3})`, `Pair (1, "hello", {2, 3})`},
+		{`Leaf, A_B12, Cons(1,Nil)`, `Leaf, A_B12, Cons (1, Nil)`},
+		{`{}, [], {1,Pair(-2,3),[4]}`, `{}, [], {1, Pair (-2, 3), [4]}`},
+		{`Box("a, b""c",{[],{}})`, `Box ("a, b"c", {[], {}})`},
+		{"'A', '\\n', '\\t', ''''", `65, 10, 9, 39`},
+		{"' ', '\\'", `32, 92`},
 		{"(* c (* nested *) *) Pair -- comment\n (1, {2, 3})", `Pair (1, {2, 3})`},
-		{"\"a\\nb\"", `a\nb`},
+		{"\"a\\nb\"", `"a\nb"`},
 		{"-- only a comment", ""},
 	} {
 		t.Run(tc.input, func(t *testing.T) {

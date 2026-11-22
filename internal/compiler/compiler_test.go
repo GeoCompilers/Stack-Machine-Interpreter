@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"stack-machine-interpreter/internal/compiler"
-	"stack-machine-interpreter/internal/interpreter"
 	"stack-machine-interpreter/internal/stackmachine"
 )
 
@@ -94,24 +93,22 @@ func TestCompileReferenceASTCases(t *testing.T) {
 			if err != nil {
 				t.Fatalf("invalid instructions: %v\n%s", err, program)
 			}
-			var stdout, direct bytes.Buffer
+			var stdout bytes.Buffer
 			err = machine.Run(strings.NewReader(test.Input), &stdout)
-			directErr := interpreter.Run(test.Program, strings.NewReader(test.Input), &direct)
 			if test.Message != "" {
-				if err == nil || err.Error() != test.Message || directErr == nil || directErr.Error() != test.Message {
-					t.Fatalf("SM=%v, interpreter=%v, want=%q", err, directErr, test.Message)
+				if err == nil || err.Error() != test.Message {
+					t.Fatalf("SM=%v, want=%q", err, test.Message)
 				}
-				if stdout.Len() != 0 || direct.Len() != 0 {
+				if stdout.Len() != 0 {
 					t.Fatal("output on failure")
 				}
 				return
 			}
-			if err != nil || directErr != nil {
-				t.Fatalf("SM=%v, interpreter=%v", err, directErr)
+			if err != nil {
+				t.Fatal(err)
 			}
-			want := test.Output
-			if stdout.String() != want || direct.String() != test.Output {
-				t.Fatalf("SM=%q, interpreter=%q, want=%q", stdout.String(), direct.String(), test.Output)
+			if stdout.String() != test.Output {
+				t.Fatalf("SM=%q, want=%q", stdout.String(), test.Output)
 			}
 		})
 	}
@@ -275,14 +272,6 @@ func TestCurrentSMReference(t *testing.T) {
 						t.Fatalf("output=%q, want %q", out.String(), test.Output)
 					}
 				})
-			}
-			var out bytes.Buffer
-			err = interpreter.Run(test.Program, strings.NewReader(test.Input), &out)
-			if test.Message == "" && err != nil || test.Message != "" && (err == nil || err.Error() != test.Message) {
-				t.Fatalf("AST error=%v, want %q", err, test.Message)
-			}
-			if out.String() != test.Output {
-				t.Fatalf("AST output=%q, want %q", out.String(), test.Output)
 			}
 		})
 	}

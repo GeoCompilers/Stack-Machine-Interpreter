@@ -6,7 +6,7 @@ FORMAT ?= json
 REFERENCE ?= web
 REFERENCE_IMAGE ?= dboulytchev/pl-platforms@sha256:14acc7b02e71c0a9c69e4bfe9a0aed57e8e2e7e3c0bc6b75131cd489fd66e1dd
 REFERENCE_PLATFORM ?= linux/amd64
-REFERENCE_JS ?= .cache/L0-switch-sm.js
+REFERENCE_JS ?=
 
 override SOURCE := $(value SOURCE)
 override AST := $(value AST)
@@ -15,7 +15,7 @@ override INPUT := $(value INPUT)
 override OUTPUT := $(value OUTPUT)
 export SOURCE AST CODE INPUT OUTPUT FORMAT REFERENCE REFERENCE_IMAGE REFERENCE_PLATFORM REFERENCE_JS DOCKER
 
-.PHONY: help test test-cases test-fixtures test-reference test-interpreter-reference test-sm-reference test-sexp-reference test-language-reference test-switch-sm-reference test-listing-reference test-workflow build build-compiler build-interpreter ast run compile run-sm reference-js
+.PHONY: help test test-cases test-fixtures test-reference test-interpreter-reference test-sm-reference test-sexp-reference test-language-reference test-switch-sm-reference test-listing-reference test-functions-reference test-workflow build build-compiler build-interpreter ast run compile run-sm reference-js
 
 help:
 	@echo 'make ast SOURCE=program.l0 [AST=program.json] - source -> reference -> JSON AST'
@@ -33,7 +33,8 @@ help:
 	@echo 'make build - build the independent SM interpreter main.exe'
 	@echo 'make test - run Go tests; make test-workflow - test the source/AST workflow without Docker/network'
 	@echo 'make test-cases / make test-fixtures - validate saved test data'
-	@echo 'make test-reference - check current switch SM and listing corpora against the pinned bundle'
+	@echo 'make test-reference - check switch SM, listing and functions corpora against their pinned bundles'
+	@echo 'make test-functions-reference - check the current AST interpreter reference corpus'
 	@echo 'make test-interpreter-reference REFERENCE_JS=/path/to/pinned/L0.js - check saved eval.html fixtures'
 	@echo 'make test-sm-reference REFERENCE_JS=/path/to/pinned/L0.js - check saved sm.html fixtures'
 	@echo 'make test-sexp-reference REFERENCE_JS=/path/to/pinned/L0.js - check S-expression fixtures'
@@ -53,7 +54,7 @@ test-cases:
 test-fixtures:
 	$(NODE) scripts/fixture-files.cjs --check
 
-test-reference: test-fixtures test-switch-sm-reference test-listing-reference
+test-reference: test-fixtures test-switch-sm-reference test-listing-reference test-functions-reference
 
 build:
 	@$(GO) build $(GOFLAGS) -o main.exe ./cmd/sm
@@ -96,3 +97,6 @@ test-switch-sm-reference:
 
 test-listing-reference:
 	$(NODE) scripts/check-reference.cjs --check listing "$(REFERENCE_JS)"
+
+test-functions-reference:
+	$(NODE) scripts/check-reference.cjs --check functions "$(REFERENCE_JS)"

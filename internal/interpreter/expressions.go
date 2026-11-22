@@ -12,11 +12,9 @@ func (m *machine) eval(e *expression) (runtime.Value, error) {
 	case "string":
 		return runtime.NewString(e.text), nil
 	case "var":
-		v, ok := m.variables[e.text]
-		if !ok {
-			return nil, fmt.Errorf("ERROR: variable \"%s\" is undefined", e.text)
-		}
-		return v, nil
+		return m.env.lookup(e.text)
+	case "call":
+		return m.invoke(e.call)
 	case "array", "sexp":
 		elements := make([]runtime.Value, len(e.elements))
 		for i, item := range e.elements {

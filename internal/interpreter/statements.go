@@ -6,41 +6,43 @@ import (
 	"stack-machine-interpreter/internal/runtime"
 )
 
-func (m *machine) exec(s *statement) error {
+// exec propagates a return through every enclosing statement to its call.
+func (m *machine) exec(s *statement) (bool, error) {
 	for {
 		switch s.kind {
 		case "skip":
-			return nil
+			return false, nil
 		case "assn":
 			v, err := m.eval(s.value)
 			if err != nil {
-				return err
+				return false, err
 			}
-			m.variables[s.name] = v
-			return nil
+			return false, m.env.assign(s.name, v)
 		case "read":
 			if m.inputIndex == len(m.input) {
-				return errors.New("ERROR: input exhausted")
+				return false, errors.New("ERROR: input exhausted")
 			}
-			m.variables[s.name] = m.input[m.inputIndex]
-			m.inputIndex++
-			return nil
+			err := m.env.assign(s.name, m.input[m.inputIndex])
+			if err == nil {
+				m.inputIndex++
+			}
+			return false, err
 		case "write":
 			v, err := m.eval(s.value)
 			if err != nil {
-				return err
+				return false, err
 			}
 			m.output = append(m.output, v)
-			return nil
+			return false, nil
 		case "seq":
-			if err := m.exec(s.first); err != nil {
-				return err
+			if returned, err := m.exec(s.first); returned || err != nil {
+				return returned, err
 			}
 			s = s.second
 		case "if":
 			yes, err := m.condition(s.condition)
 			if err != nil {
-				return err
+				return false, err
 			}
 			if yes {
 				s = s.first
@@ -53,31 +55,58 @@ func (m *machine) exec(s *statement) error {
 				if !first {
 					yes, err := m.condition(s.condition)
 					if err != nil {
-						return err
+						return false, err
 					}
 					if !yes {
-						return nil
+						return false, nil
 					}
 				}
 				first = false
-				if err := m.exec(s.first); err != nil {
-					return err
+				if returned, err := m.exec(s.first); returned || err != nil {
+					return returned, err
 				}
 			}
 		case "set":
-			return m.set(s)
+			return false, m.set(s)
+		case "scope":
+			scope := newEnvironment(m.env)
+			for _, decl := range s.decls {
+				var value runtime.Value = int32(0)
+				if decl.function != nil {
+					value = decl.function
+				}
+				scope.declare(decl.name, value)
+			}
+			return m.withScope(scope, s.first)
+		case "call":
+			_, err := m.invoke(s.call)
+			return false, err
+		case "return":
+			if m.frame == nil {
+				return false, errors.New("ERROR: return outside function")
+			}
+			var value runtime.Value = int32(0)
+			if s.value != nil {
+				var err error
+				value, err = m.eval(s.value)
+				if err != nil {
+					return false, err
+				}
+			}
+			m.frame.declare("_", value)
+			return true, nil
 		case "switch":
 			return m.switchStatement(s)
 		default:
-			return fmt.Errorf("AST: unknown statement %q", s.kind)
+			return false, fmt.Errorf("AST: unknown statement %q", s.kind)
 		}
 	}
 }
 
-func (m *machine) switchStatement(s *statement) error {
+func (m *machine) switchStatement(s *statement) (bool, error) {
 	value, err := m.eval(s.value)
 	if err != nil {
-		return err
+		return false, err
 	}
 	for _, branch := range s.branches {
 		bindings, ok := runtime.Match(branch.pattern, value)
@@ -85,29 +114,21 @@ func (m *machine) switchStatement(s *statement) error {
 			return m.withBindings(bindings, branch.body)
 		}
 	}
-	return runtime.MatchFailure(value)
+	return false, runtime.MatchFailure(value)
 }
 
-func (m *machine) withBindings(bindings map[string]runtime.Value, body *statement) error {
-	type savedVariable struct {
-		value  runtime.Value
-		exists bool
-	}
-	saved := make(map[string]savedVariable, len(bindings))
+func (m *machine) withBindings(bindings map[string]runtime.Value, body *statement) (bool, error) {
+	scope := newEnvironment(m.env)
 	for name, value := range bindings {
-		previous, exists := m.variables[name]
-		saved[name] = savedVariable{value: previous, exists: exists}
-		m.variables[name] = value
+		scope.declare(name, value)
 	}
-	defer func() {
-		for name, previous := range saved {
-			if previous.exists {
-				m.variables[name] = previous.value
-			} else {
-				delete(m.variables, name)
-			}
-		}
-	}()
+	return m.withScope(scope, body)
+}
+
+func (m *machine) withScope(scope *environment, body *statement) (bool, error) {
+	parent := m.env
+	m.env = scope
+	defer func() { m.env = parent }()
 	return m.exec(body)
 }
 
