@@ -9,10 +9,13 @@ import (
 )
 
 type instruction struct {
-	opcode  string
-	operand string
-	value   int32
-	pattern string
+	opcode   string
+	operand  string
+	value    int32
+	pattern  string
+	location Location
+	nArgs    int
+	nLocals  int
 }
 
 func NewStackMachine(code []byte) (*StackMachine, error) {
@@ -56,7 +59,7 @@ func parseProgram(code []byte) (*StackMachine, error) {
 	}
 	for i, inst := range machine.instructions {
 		switch inst.opcode {
-		case "JMP", "JZ", "JNZ":
+		case "CALL", "JMP", "JZ", "JNZ":
 			if _, exists := machine.labels[inst.operand]; !exists {
 				return nil, fmt.Errorf("instruction %d: unknown label %q", i, inst.operand)
 			}
@@ -73,7 +76,7 @@ func parseInstruction(data []byte) (instruction, error) {
 	}
 	if opcode, ok := token.(string); ok {
 		switch opcode {
-		case "READ", "WRITE", "LENGTH", "ELEM", "SET", "DUP", "DROP", "SCOPE", "ENTER", "LEAVE", "MF":
+		case "END", "READ", "WRITE", "LENGTH", "ELEM", "SET", "DUP", "DROP", "SCOPE", "ENTER", "LEAVE", "MF":
 		default:
 			return instruction{}, fmt.Errorf("unknown instruction %q", opcode)
 		}
@@ -102,6 +105,21 @@ func parseInstruction(data []byte) (instruction, error) {
 
 func parseOperand(opcode string, data []byte) (instruction, error) {
 	inst := instruction{opcode: opcode}
+	if opcode == "BEGIN" {
+		var counts []json.RawMessage
+		if json.Unmarshal(data, &counts) != nil || len(counts) != 2 {
+			return instruction{}, fmt.Errorf("BEGIN requires [argument count, local count]")
+		}
+		if bytes.Equal(bytes.TrimSpace(counts[0]), []byte("null")) || bytes.Equal(bytes.TrimSpace(counts[1]), []byte("null")) || json.Unmarshal(counts[0], &inst.nArgs) != nil || json.Unmarshal(counts[1], &inst.nLocals) != nil || inst.nArgs < 0 || inst.nLocals < 0 {
+			return instruction{}, fmt.Errorf("BEGIN requires nonnegative integer counts")
+		}
+		return inst, nil
+	}
+	if (opcode == "LD" || opcode == "ST") && len(bytes.TrimSpace(data)) > 0 && bytes.TrimSpace(data)[0] == '{' {
+		var err error
+		inst.location, err = parseLocation(data)
+		return inst, err
+	}
 	if opcode == "PATT" {
 		if json.Unmarshal(data, &inst.pattern) == nil {
 			switch inst.pattern {
@@ -156,7 +174,7 @@ func parseOperand(opcode string, data []byte) (instruction, error) {
 		return inst, nil
 	}
 	switch opcode {
-	case "LD", "ST", "LABEL", "JMP", "JZ", "JNZ", "BINOP":
+	case "CALL", "LD", "ST", "LABEL", "JMP", "JZ", "JNZ", "BINOP":
 	default:
 		return instruction{}, fmt.Errorf("unknown instruction %q", opcode)
 	}

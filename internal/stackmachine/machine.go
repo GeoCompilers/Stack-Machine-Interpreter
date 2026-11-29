@@ -11,6 +11,9 @@ var errStack = errors.New("ERROR: stack exhausted")
 
 type StackMachine struct {
 	stack              []runtime.Value
+	globals            map[string]runtime.Value
+	frame              *activation
+	control            []controlFrame
 	memory             namespace
 	scopes             []namespace
 	instructions       []instruction
@@ -20,7 +23,10 @@ type StackMachine struct {
 
 func (m *StackMachine) Run(input io.Reader, output io.Writer) error {
 	m.stack = nil
+	m.frame = nil
+	m.control = nil
 	m.memory = namespace{make(map[string]runtime.Value)}
+	m.globals = m.memory[0]
 	m.scopes = nil
 	m.instructionPointer = 0
 	values, err := runtime.ReadInput(input)
@@ -41,6 +47,24 @@ func (m *StackMachine) run(input []runtime.Value) ([]runtime.Value, error) {
 		inst := m.instructions[m.instructionPointer]
 		var err error
 		switch inst.opcode {
+		case "CALL":
+			m.control = append(m.control, controlFrame{m.instructionPointer, m.frame})
+			m.frame = nil
+			m.instructionPointer = m.labels[inst.operand]
+		case "BEGIN":
+			err = m.begin(inst)
+		case "END":
+			if len(m.control) == 0 {
+				return output, nil
+			}
+			if m.frame == nil || len(m.stack) != m.frame.base+1 {
+				return nil, fmt.Errorf("ERROR: invalid function result stack")
+			}
+			i := len(m.control) - 1
+			m.instructionPointer = m.control[i].address
+			m.frame = m.control[i].frame
+			m.control[i] = controlFrame{}
+			m.control = m.control[:i]
 		case "READ":
 			if inputIndex == len(input) {
 				err = errors.New("ERROR: input exhausted")
@@ -65,9 +89,17 @@ func (m *StackMachine) run(input []runtime.Value) ([]runtime.Value, error) {
 		case "LENGTH", "ELEM", "SET":
 			err = m.aggregate(inst.opcode)
 		case "LD":
-			err = m.load(inst.operand)
+			if inst.location.Kind != "" {
+				err = m.access(inst)
+			} else {
+				err = m.load(inst.operand)
+			}
 		case "ST":
-			err = m.store(inst.operand)
+			if inst.location.Kind != "" {
+				err = m.access(inst)
+			} else {
+				err = m.store(inst.operand)
+			}
 		case "BINOP":
 			err = m.binary(inst.operand)
 		case "JMP", "JZ", "JNZ":

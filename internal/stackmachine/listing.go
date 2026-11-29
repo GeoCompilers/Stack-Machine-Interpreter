@@ -32,7 +32,7 @@ func Listing(code []byte) ([]byte, error) {
 		}
 		depth := "?"
 		if depths[i] >= 0 {
-			_, change := inst.stackEffect()
+			_, change := machine.effect(inst)
 			depth = strconv.FormatInt(depths[i]+change, 10)
 		}
 		fmt.Fprintf(&out, "%s-- %3s\n", pad(inst.text(), 32), depth)
@@ -50,9 +50,19 @@ func pad(text string, width int) string {
 
 func (inst instruction) text() string {
 	switch inst.opcode {
+	case "BEGIN":
+		return fmt.Sprintf("BEGIN %d, %d", inst.nArgs, inst.nLocals)
 	case "CONST", "ARRAY":
 		return fmt.Sprintf("%s %d", inst.opcode, inst.value)
-	case "LD", "ST", "JMP", "JZ", "JNZ":
+	case "LD", "ST":
+		if inst.location.Kind == "Glob" {
+			return fmt.Sprintf("%s Glob(%q)", inst.opcode, inst.location.Name)
+		}
+		if inst.location.Kind != "" {
+			return fmt.Sprintf("%s %s(%d)", inst.opcode, inst.location.Kind, inst.location.Index)
+		}
+		return inst.opcode + " " + inst.operand
+	case "CALL", "JMP", "JZ", "JNZ":
 		return inst.opcode + " " + inst.operand
 	case "STRING", "BINOP":
 		return inst.opcode + " \"" + inst.operand + "\""

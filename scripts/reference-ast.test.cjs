@@ -245,13 +245,28 @@ test('compile accepts an existing AST without a reference and saves SM instructi
   assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), ['READ', {ST: 'x'}, {LD: 'x'}, 'WRITE']);
 });
 
-test('compiler reports unsupported scope from the current source parser', t => {
+test('compiler accepts scopes from the current source parser', t => {
   const f = fixture(t);
-  const target = path.join(f.directory, 'compiled.json');
-  fs.writeFileSync(target, 'preserved');
-  const result = f.invoke('compile', {CODE: target, INPUT: ''});
+  const target = f.file('compiled.json', 'preserved');
+  success(f.invoke('compile', {CODE: target, INPUT: ''}));
+  const instructions = JSON.parse(fs.readFileSync(target, 'utf8'));
+  assert.deepEqual(instructions[0], {BEGIN: [0, 0]});
+  assert(instructions.some(i => i.LD?.Glob === 'x'));
+  const result = f.invoke('run-sm');
+  success(result);
+  assert.equal(result.stdout, '[1, "hello", []]');
+});
+
+test('static function errors preserve an existing compiled file', t => {
+  const f = fixture(t);
+  const ast = f.file('invalid-function.json', JSON.stringify({scope: {
+    decls: [{name: 'f', spec: {fun: {args: [], body: {write: {var: 'missing'}}}}}],
+    body: 'skip',
+  }}));
+  const target = f.file('compiled.json', 'preserved');
+  const result = f.invoke('compile', {SOURCE: '', AST: ast, CODE: target});
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /unknown statement "scope"/);
+  assert.match(result.stderr, /undefined variable "missing"/);
   assert.equal(fs.readFileSync(target, 'utf8'), 'preserved');
 });
 
@@ -343,7 +358,11 @@ test('switch runs through both routes and compiles to SM instructions', t => {
   const target = f.file('existing.txt', 'preserved');
   success(f.invoke('compile', {...env, CODE: target}));
   const instructions = JSON.parse(fs.readFileSync(target, 'utf8'));
-  assert(instructions.includes('ENTER'));
+  assert(!instructions.includes('SCOPE'));
+  assert(!instructions.includes('ENTER'));
+  assert(!instructions.includes('LEAVE'));
+  assert(instructions.some(i => i.ST?.Loc === 0));
+  assert(instructions.some(i => i.LD?.Loc === 0));
   assert(instructions.some(i => i.PATT));
   success(f.invoke('run-sm', {...env, OUTPUT: target}));
   assert.equal(fs.readFileSync(target, 'utf8'), '3');

@@ -8,6 +8,13 @@ import (
 type generator struct {
 	instructions []any
 	nextLabel    int
+	names        map[string]binding
+	globals      map[string]binding
+	functions    []pendingFunction
+	locals       int
+	maxLocals    int
+	strict       bool
+	returnLabel  string
 }
 
 func (g *generator) emit(opcode string) {
@@ -47,9 +54,30 @@ func (g *generator) compileBlock(block blockStatement, exitLabel string) (bool, 
 
 func (g *generator) compileStatement(node statement, exitLabel string) (bool, error) {
 	switch value := node.(type) {
+	case scopeStatement:
+		return g.compileScope(value, exitLabel, false)
+	case callStatement:
+		if err := g.compileCall(value.call); err != nil {
+			return false, err
+		}
+		g.emit("DROP")
+	case returnStatement:
+		if g.returnLabel == "" {
+			return false, fmt.Errorf("compile: return outside function")
+		}
+		if value.value == nil {
+			g.emitConst(0)
+		} else if err := g.compileExpression(value.value); err != nil {
+			return false, err
+		}
+		g.emitString("JMP", g.returnLabel)
 	case readStatement:
 		g.emit("READ")
-		g.emitString("ST", value.name)
+		loc, err := g.variable(value.name)
+		if err != nil {
+			return false, err
+		}
+		g.emitLocation("ST", loc)
 	case writeStatement:
 		if err := g.compileExpression(value.value); err != nil {
 			return false, err
@@ -59,7 +87,11 @@ func (g *generator) compileStatement(node statement, exitLabel string) (bool, er
 		if err := g.compileExpression(value.value); err != nil {
 			return false, err
 		}
-		g.emitString("ST", value.name)
+		loc, err := g.variable(value.name)
+		if err != nil {
+			return false, err
+		}
+		g.emitLocation("ST", loc)
 	case setStatement:
 		for _, operand := range []expression{value.object, value.index, value.value} {
 			if err := g.compileExpression(operand); err != nil {
@@ -131,10 +163,16 @@ func (g *generator) compileIf(value ifStatement, exitLabel string) (bool, error)
 
 func (g *generator) compileExpression(node expression) error {
 	switch value := node.(type) {
+	case callExpression:
+		return g.compileCall(value)
 	case literalExpression:
 		g.emitConst(value.value)
 	case variableExpression:
-		g.emitString("LD", value.name)
+		loc, err := g.variable(value.name)
+		if err != nil {
+			return err
+		}
+		g.emitLocation("LD", loc)
 	case stringExpression:
 		g.emitString("STRING", value.text)
 	case sexpExpression:

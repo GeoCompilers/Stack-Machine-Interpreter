@@ -72,3 +72,34 @@ func (ifStatement) statementNode()         {}
 func (blockStatement) statementNode()      {}
 func (skipStatement) statementNode()       {}
 func (switchStatement) statementNode()     {}
+
+type callExpression struct {
+	name string
+	args []expression
+}
+
+func (callExpression) expressionNode() {}
+
+type callStatement struct{ call callExpression }
+
+func (callStatement) statementNode() {}
+
+type returnStatement struct{ value expression }
+
+func (returnStatement) statementNode() {}
+
+type functionDeclaration struct {
+	args  []string
+	body  statement
+	label string
+}
+type declaration struct {
+	name     string
+	function *functionDeclaration
+}
+type scopeStatement struct {
+	decls []declaration
+	body  statement
+}
+
+func (scopeStatement) statementNode() {}

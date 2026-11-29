@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"maps"
 	"sort"
 	"strings"
 
@@ -21,10 +22,22 @@ func (g *generator) compileSwitch(node switchStatement) error {
 		failures := map[int]string{0: next}
 		g.emit("DUP")
 		g.compilePattern(branch.pattern, 1, failures)
-		g.emit("SCOPE")
+		names, locals := g.names, g.locals
+		g.names = maps.Clone(g.names)
+		var declare func(*runtime.Pattern)
+		declare = func(p *runtime.Pattern) {
+			if p.Kind == "bind" {
+				g.names[p.Text] = binding{location: g.allocate()}
+				declare(p.Inner)
+			}
+			for _, child := range p.Elements {
+				declare(child)
+			}
+		}
+		declare(branch.pattern)
 		g.compileBindings(branch.pattern, nil)
 		g.emit("DROP")
-		g.emit("ENTER")
+
 		leave := g.label("leaveCase")
 		used, err := g.compileStatement(branch.body, leave)
 		if err != nil {
@@ -33,7 +46,7 @@ func (g *generator) compileSwitch(node switchStatement) error {
 		if used {
 			g.emitString("LABEL", leave)
 		}
-		g.emit("LEAVE")
+		g.names, g.locals = names, locals
 		g.emitString("JMP", end)
 
 		depths := make([]int, 0, len(failures))
@@ -137,7 +150,7 @@ func (g *generator) compileBindings(p *runtime.Pattern, path []int) {
 			g.emitConst(int32(index))
 			g.emit("ELEM")
 		}
-		g.emitString("ST", p.Text)
+		g.emitLocation("ST", g.names[p.Text].location)
 		return
 	}
 	for i, child := range p.Elements {

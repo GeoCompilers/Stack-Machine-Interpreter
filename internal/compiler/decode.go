@@ -53,6 +53,12 @@ func decodeExpression(data json.RawMessage) (expression, error) {
 	if err != nil {
 		return nil, err
 	}
+	if f["call"] != nil {
+		if err := f.require("call"); err != nil {
+			return nil, err
+		}
+		return decodeCall(f["call"])
+	}
 	if f["sexp"] != nil {
 		if err := f.require("sexp", "args"); err != nil {
 			return nil, err
@@ -156,6 +162,24 @@ func decodeStatement(data json.RawMessage) (statement, error) {
 	}
 	for kind, payload := range f {
 		switch kind {
+		case "scope":
+			return decodeScope(payload)
+		case "call":
+			c, err := decodeCall(payload)
+			return callStatement{call: c}, err
+		case "return":
+			if text, err := scalar[string](payload); err == nil && text == "" {
+				return returnStatement{}, nil
+			}
+			p, err := object(payload)
+			if err != nil {
+				return nil, err
+			}
+			if err := p.require("expr"); err != nil {
+				return nil, err
+			}
+			value, err := decodeExpression(p["expr"])
+			return returnStatement{value: value}, err
 		case "read":
 			name, err := variableName(payload)
 			return readStatement{name: name}, err
@@ -280,4 +304,95 @@ func decodeSwitch(data json.RawMessage) (statement, error) {
 		}
 	}
 	return switchStatement{value: value, branches: branches}, nil
+}
+
+func decodeCall(data json.RawMessage) (callExpression, error) {
+	p, err := object(data)
+	if err != nil {
+		return callExpression{}, err
+	}
+	if err := p.require("fun", "args"); err != nil {
+		return callExpression{}, err
+	}
+	name, err := variableName(p["fun"])
+	if err != nil {
+		return callExpression{}, err
+	}
+	raw, err := scalar[[]json.RawMessage](p["args"])
+	if err != nil {
+		return callExpression{}, err
+	}
+	c := callExpression{name: name}
+	for _, item := range raw {
+		arg, err := decodeExpression(item)
+		if err != nil {
+			return c, err
+		}
+		c.args = append(c.args, arg)
+	}
+	return c, nil
+}
+func decodeScope(data json.RawMessage) (statement, error) {
+	p, err := object(data)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.require("decls", "body"); err != nil {
+		return nil, err
+	}
+	raw, err := scalar[[]json.RawMessage](p["decls"])
+	if err != nil {
+		return nil, err
+	}
+	s := scopeStatement{}
+	for _, item := range raw {
+		d, err := object(item)
+		if err != nil {
+			return nil, err
+		}
+		if err := d.require("name", "spec"); err != nil {
+			return nil, err
+		}
+		name, err := variableName(d["name"])
+		if err != nil {
+			return nil, err
+		}
+		decl := declaration{name: name}
+		if text, err := scalar[string](d["spec"]); err != nil || text != "var" {
+			spec, err := object(d["spec"])
+			if err != nil {
+				return nil, err
+			}
+			if err := spec.require("fun"); err != nil {
+				return nil, err
+			}
+			f, err := object(spec["fun"])
+			if err != nil {
+				return nil, err
+			}
+			if err := f.require("args", "body"); err != nil {
+				return nil, err
+			}
+			rawArgs, err := scalar[[]json.RawMessage](f["args"])
+			if err != nil {
+				return nil, err
+			}
+			fun := &functionDeclaration{}
+			for _, arg := range rawArgs {
+				name, err := variableName(arg)
+				if err != nil {
+					return nil, err
+				}
+				fun.args = append(fun.args, name)
+			}
+			fun.body, err = decodeStatement(f["body"])
+			if err != nil {
+				return nil, err
+			}
+			decl.function = fun
+		}
+		s.decls = append(s.decls, decl)
+	}
+	s.body, err = decodeStatement(p["body"])
+	return s, err
 }
