@@ -25,9 +25,6 @@ func (g *generator) allocate() stackmachine.Location {
 }
 func (g *generator) variable(name string) (stackmachine.Location, error) {
 	b, ok := g.names[name]
-	if !ok && !g.strict {
-		return stackmachine.Location{Kind: "Glob", Name: name}, nil
-	}
 	if !ok {
 		return stackmachine.Location{}, fmt.Errorf("compile: undefined variable %q", name)
 	}
@@ -37,10 +34,6 @@ func (g *generator) variable(name string) (stackmachine.Location, error) {
 	return b.location, nil
 }
 func (g *generator) emitLocation(op string, loc stackmachine.Location) {
-	if !g.strict && loc.Kind == "Glob" {
-		g.emitString(op, loc.Name)
-		return
-	}
 	g.instructions = append(g.instructions, map[string]any{op: loc})
 }
 func (g *generator) compileScope(s scopeStatement, exit string, global bool) (bool, error) {
@@ -135,31 +128,4 @@ func (g *generator) compileFunction(p pendingFunction) error {
 	g.emit("END")
 	g.instructions[begin] = map[string]any{"BEGIN": []int{len(p.function.args), g.maxLocals}}
 	return nil
-}
-
-// Legacy ASTs have no declaration scopes and retain implicit global variables.
-func hasScopes(node statement) bool {
-	switch s := node.(type) {
-	case scopeStatement:
-		return true
-	case blockStatement:
-		for _, child := range s.statements {
-			if hasScopes(child) {
-				return true
-			}
-		}
-	case ifStatement:
-		return hasScopes(s.then) || hasScopes(s.otherwise)
-	case whileStatement:
-		return hasScopes(s.body)
-	case doStatement:
-		return hasScopes(s.body)
-	case switchStatement:
-		for _, branch := range s.branches {
-			if hasScopes(branch.body) {
-				return true
-			}
-		}
-	}
-	return false
 }

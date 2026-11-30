@@ -1,26 +1,45 @@
 [
-  "READ",
   {
-    "ST": "a"
+    "BEGIN": [
+      0,
+      0
+    ]
   },
   "READ",
   {
-    "ST": "b"
+    "ST": {
+      "Glob": "a"
+    }
   },
   "READ",
   {
-    "ST": "c"
+    "ST": {
+      "Glob": "b"
+    }
+  },
+  "READ",
+  {
+    "ST": {
+      "Glob": "c"
+    }
   },
   {
-    "LD": "a"
+    "LD": {
+      "Glob": "a"
+    }
   },
   "WRITE",
   {
-    "LD": "b"
+    "LD": {
+      "Glob": "b"
+    }
   },
   "WRITE",
   {
-    "LD": "c"
+    "LD": {
+      "Glob": "c"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

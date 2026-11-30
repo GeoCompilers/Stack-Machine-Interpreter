@@ -1,10 +1,21 @@
 [
+  {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
   "READ",
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

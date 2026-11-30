@@ -1,28 +1,45 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 1
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 2
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 3
   },
   {
-    "ST": "y"
+    "ST": {
+      "Glob": "y"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   "WRITE",
   {
-    "LD": "y"
+    "LD": {
+      "Glob": "y"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

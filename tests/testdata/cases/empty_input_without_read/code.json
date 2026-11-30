@@ -1,6 +1,13 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 42
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

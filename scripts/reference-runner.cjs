@@ -1,5 +1,4 @@
-// Запускает L0.js в изолированном окружении с имитацией браузера для получения AST, SM-кода, листинга и результатов.
-const assert = require('node:assert/strict');
+// Запускает L0.js в изолированном окружении с имитацией браузера для получения AST и результатов.
 const vm = require('node:vm');
 const {spawnSync} = require('node:child_process');
 
@@ -10,14 +9,12 @@ function ensureStack() {
   process.exit(child.status ?? 1);
 }
 
-function runReference(bundle, {mode = 'eval', source, input = '0', format = 'json', astOnly = false, timeout = 5000}) {
-  assert(['eval', 'sm'].includes(mode), 'Reference mode must be eval or sm');
-  assert(['json', 'text'].includes(format), 'Reference format must be json or text');
+function runReference(bundle, {source, input = '0', astOnly = false, timeout = 5000}) {
   const elements = Object.fromEntries(['title', 'input', 'output', 'message', 'args', 'res', 'parse', 'JSON'].map(id => [id, {
     tagName: id === 'title' ? 'TITLE' : id === 'parse' ? 'BUTTON' : id === 'JSON' ? 'INPUT' : 'TEXTAREA',
-    value: '', checked: format === 'json',
+    value: '', checked: true,
   }]));
-  elements.title.text = mode === 'sm' ? 'Abstract Machine Compiler/Interpreter' : 'Simple Imperative Language Reference Interpreter';
+  elements.title.text = 'Simple Imperative Language Reference Interpreter';
   elements.input.value = source;
   elements.args.value = input;
   let program = '';

@@ -1,10 +1,20 @@
 [
+  {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
   "READ",
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 0
@@ -26,7 +36,9 @@
     "LABEL": "L_else_2"
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 0
@@ -53,5 +65,6 @@
   "WRITE",
   {
     "LABEL": "L_end_0"
-  }
+  },
+  "END"
 ]

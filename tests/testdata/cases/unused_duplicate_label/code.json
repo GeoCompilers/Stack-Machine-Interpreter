@@ -1,8 +1,15 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "LABEL": "same"
   },
   {
     "LABEL": "same"
-  }
+  },
+  "END"
 ]

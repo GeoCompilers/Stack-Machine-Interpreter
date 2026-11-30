@@ -58,10 +58,7 @@ func (inst instruction) text() string {
 		if inst.location.Kind == "Glob" {
 			return fmt.Sprintf("%s Glob(%q)", inst.opcode, inst.location.Name)
 		}
-		if inst.location.Kind != "" {
-			return fmt.Sprintf("%s %s(%d)", inst.opcode, inst.location.Kind, inst.location.Index)
-		}
-		return inst.opcode + " " + inst.operand
+		return fmt.Sprintf("%s %s(%d)", inst.opcode, inst.location.Kind, inst.location.Index)
 	case "CALL", "JMP", "JZ", "JNZ":
 		return inst.opcode + " " + inst.operand
 	case "STRING", "BINOP":

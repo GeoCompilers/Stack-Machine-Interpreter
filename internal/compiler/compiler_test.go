@@ -13,15 +13,13 @@ import (
 )
 
 type astCase struct {
-	Name         string          `json:"name"`
-	Program      json.RawMessage `json:"program"`
-	Instructions json.RawMessage `json:"instructions"`
-	Input        string          `json:"input"`
-	Output       string          `json:"output"`
-	Message      string          `json:"message"`
-	Group        string          `json:"group"`
-	Counts       map[string]int  `json:"counts"`
-	SharedExit   bool            `json:"sharedExit"`
+	Name       string          `json:"name"`
+	Program    json.RawMessage `json:"program"`
+	Input      string          `json:"input"`
+	Output     string          `json:"output"`
+	Group      string          `json:"group"`
+	Counts     map[string]int  `json:"counts"`
+	SharedExit bool            `json:"sharedExit"`
 }
 
 func loadCases(t *testing.T, filename string) []astCase {
@@ -35,19 +33,6 @@ func loadCases(t *testing.T, filename string) []astCase {
 	}
 	if err := json.Unmarshal(data, &corpus); err != nil {
 		t.Fatal(err)
-	}
-	overrides, err := os.ReadFile("../../tests/testdata/runtime_expectations.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var expectations map[string]map[string]struct{ Output, Message string }
-	if err := json.Unmarshal(overrides, &expectations); err != nil {
-		t.Fatal(err)
-	}
-	for i := range corpus.Cases {
-		if expected, ok := expectations[filename][corpus.Cases[i].Name]; ok {
-			corpus.Cases[i].Output, corpus.Cases[i].Message = expected.Output, expected.Message
-		}
 	}
 	if len(corpus.Cases) == 0 {
 		t.Fatal("empty AST corpus")
@@ -67,54 +52,6 @@ func continuationCases(t *testing.T, group string) []astCase {
 		t.Fatal("missing continuation cases")
 	}
 	return selected
-}
-
-func TestCompileReferenceASTCases(t *testing.T) {
-	changes, err := os.ReadFile("../../tests/testdata/interpreter/sm_expectations.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var expectations map[string]string
-	if err := json.Unmarshal(changes, &expectations); err != nil {
-		t.Fatal(err)
-	}
-	count := 0
-	for _, test := range loadCases(t, "interpreter/reference.json") {
-		count++
-		if message, ok := expectations[test.Name]; ok {
-			test.Message = message
-		}
-		t.Run(test.Name, func(t *testing.T) {
-			program, err := compiler.Compile(test.Program)
-			if err != nil {
-				t.Fatalf("compile: %v", err)
-			}
-			machine, err := stackmachine.NewStackMachine(program)
-			if err != nil {
-				t.Fatalf("invalid instructions: %v\n%s", err, program)
-			}
-			var stdout bytes.Buffer
-			err = machine.Run(strings.NewReader(test.Input), &stdout)
-			if test.Message != "" {
-				if err == nil || err.Error() != test.Message {
-					t.Fatalf("SM=%v, want=%q", err, test.Message)
-				}
-				if stdout.Len() != 0 {
-					t.Fatal("output on failure")
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if stdout.String() != test.Output {
-				t.Fatalf("SM=%q, want=%q", stdout.String(), test.Output)
-			}
-		})
-	}
-	if count != 127 {
-		t.Fatalf("tested %d reference ASTs, want 127", count)
-	}
 }
 
 func TestCompileRejectsInvalidAST(t *testing.T) {
@@ -206,7 +143,7 @@ func TestCompileContinuationInstructions(t *testing.T) {
 				}
 			}
 			if test.SharedExit {
-				end, ok := instructions[len(instructions)-1].(map[string]any)
+				end, ok := instructions[len(instructions)-2].(map[string]any)
 				if !ok || end["LABEL"] == nil {
 					t.Fatalf("missing program exit label\n%s", program)
 				}
@@ -236,42 +173,8 @@ func TestCompileContinuationExecution(t *testing.T) {
 			if err := machine.Run(strings.NewReader(test.Input), &stdout); err != nil {
 				t.Fatalf("run: %v", err)
 			}
-			if stdout.String() != strings.ReplaceAll(test.Output, ";", "; ") {
+			if stdout.String() != test.Output {
 				t.Fatalf("output=%q, want %q", stdout.String(), test.Output)
-			}
-		})
-	}
-}
-
-func TestCurrentSMReference(t *testing.T) {
-	cases := loadCases(t, "sm_reference.json")
-	if len(cases) != 149 {
-		t.Fatalf("expected 149 reference cases, got %d", len(cases))
-	}
-	for _, test := range cases {
-		t.Run(test.Name, func(t *testing.T) {
-			compiled, err := compiler.Compile(test.Program)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, code := range []struct {
-				name string
-				data []byte
-			}{{"compiled", compiled}, {"reference", test.Instructions}} {
-				t.Run(code.name, func(t *testing.T) {
-					machine, err := stackmachine.NewStackMachine(code.data)
-					if err != nil {
-						t.Fatal(err)
-					}
-					var out bytes.Buffer
-					err = machine.Run(strings.NewReader(test.Input), &out)
-					if test.Message == "" && err != nil || test.Message != "" && (err == nil || err.Error() != test.Message) {
-						t.Fatalf("error=%v, want %q", err, test.Message)
-					}
-					if out.String() != test.Output {
-						t.Fatalf("output=%q, want %q", out.String(), test.Output)
-					}
-				})
 			}
 		})
 	}
@@ -281,11 +184,18 @@ func TestCompileAggregateInstructions(t *testing.T) {
 	for _, test := range []struct{ ast, code string }{
 		{`{"write":{"sexp":"Pair","args":[{"const":1},{"sexp":"Leaf","args":[]}]}}`, `[{"CONST":1},{"SEXP":["Leaf",0]},{"SEXP":["Pair",2]},"WRITE"]`},
 		{`{"write":{"array":[{"const":1},{"string":"x"},{"array":[]}]}}`, `[{"CONST":1},{"STRING":"x"},{"ARRAY":0},{"ARRAY":3},"WRITE"]`},
-		{`{"write":{"elem":{"var":"a"},"index":{"const":2}}}`, `[{"LD":"a"},{"CONST":2},"ELEM","WRITE"]`},
-		{`{"set":{"dst":{"var":"a"},"idx":{"const":2},"value":{"string":""}}}`, `[{"LD":"a"},{"CONST":2},{"STRING":""},"SET"]`},
+		{`{"write":{"elem":{"var":"a"},"index":{"const":2}}}`, `[{"LD":{"Glob":"a"}},{"CONST":2},"ELEM","WRITE"]`},
+		{`{"set":{"dst":{"var":"a"},"idx":{"const":2},"value":{"string":""}}}`, `[{"LD":{"Glob":"a"}},{"CONST":2},{"STRING":""},"SET"]`},
 		{`{"write":{"length":{"string":"я"}}}`, `[{"STRING":"я"},"LENGTH","WRITE"]`},
 	} {
-		code, err := compiler.Compile([]byte(test.ast))
+		ast := test.ast
+		expected := test.code
+		if strings.Contains(ast, `"var":"a"`) {
+			ast = `{"scope":{"decls":[{"name":"a","spec":"var"}],"body":` + ast + `}}`
+			expected = `[{"CONST":0},{"ST":{"Glob":"a"}},` + expected[1:]
+		}
+		expected = `[{"BEGIN":[0,0]},` + expected[1:len(expected)-1] + `,"END"]`
+		code, err := compiler.Compile([]byte(ast))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -293,8 +203,8 @@ func TestCompileAggregateInstructions(t *testing.T) {
 		if err := json.Compact(&compact, code); err != nil {
 			t.Fatal(err)
 		}
-		if compact.String() != test.code {
-			t.Fatalf("code=%s, want %s", compact.String(), test.code)
+		if compact.String() != expected {
+			t.Fatalf("code=%s, want %s", compact.String(), expected)
 		}
 	}
 }

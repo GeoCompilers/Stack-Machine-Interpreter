@@ -1,6 +1,13 @@
 [
+  {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
   "READ",
   "WRITE",
   "READ",
-  "WRITE"
+  "WRITE",
+  "END"
 ]

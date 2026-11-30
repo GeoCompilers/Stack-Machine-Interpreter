@@ -1,6 +1,15 @@
 [
   {
-    "LD": "x"
+    "BEGIN": [
+      0,
+      0
+    ]
   },
-  "WRITE"
+  {
+    "LD": {
+      "Glob": "x"
+    }
+  },
+  "WRITE",
+  "END"
 ]

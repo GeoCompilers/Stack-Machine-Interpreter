@@ -1,133 +1,211 @@
 [
   {
     "name": "skip",
-    "source": "{skip;}",
-    "program": [],
+    "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
+      "END"
+    ],
     "input": "0",
     "output": ""
   },
   {
     "name": "constant",
-    "source": "{write(42);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 42
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "42"
   },
   {
     "name": "input_order",
-    "source": "{read(a); read(b); read(c); write(a); write(b); write(c);}",
     "program": [
-      "READ",
       {
-        "ST": "a"
+        "BEGIN": [
+          0,
+          0
+        ]
       },
       "READ",
       {
-        "ST": "b"
+        "ST": {
+          "Glob": "a"
+        }
       },
       "READ",
       {
-        "ST": "c"
+        "ST": {
+          "Glob": "b"
+        }
+      },
+      "READ",
+      {
+        "ST": {
+          "Glob": "c"
+        }
       },
       {
-        "LD": "a"
+        "LD": {
+          "Glob": "a"
+        }
       },
       "WRITE",
       {
-        "LD": "b"
+        "LD": {
+          "Glob": "b"
+        }
       },
       "WRITE",
       {
-        "LD": "c"
+        "LD": {
+          "Glob": "c"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": " 8, -3, 0 ",
-    "output": "8;-3;0"
+    "output": "8, -3, 0"
   },
   {
     "name": "read_overwrites",
-    "source": "{read(x); write(x); read(x); write(x);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "11,22",
-    "output": "11;22"
+    "output": "11, 22"
   },
   {
     "name": "unused_input",
-    "source": "{read(x); write(x);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "7,8,9",
     "output": "7"
   },
   {
     "name": "assignment_copy",
-    "source": "{x=4; y=x; x=9; write(y); write(x);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 4
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
-        "ST": "y"
+        "ST": {
+          "Glob": "y"
+        }
       },
       {
         "CONST": 9
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "y"
+        "LD": {
+          "Glob": "y"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "4;9"
+    "output": "4, 9"
   },
   {
     "name": "arithmetic",
-    "source": "{write(7+3); write(7-3); write(7*3); write(7/3); write(7%3);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 7
       },
@@ -177,16 +255,22 @@
       {
         "BINOP": "%"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "10;4;21;2;1"
+    "output": "10, 4, 21, 2, 1"
   },
   {
     "name": "signed_arithmetic",
-    "source": "{write(-7/3); write(7/-3); write(-7/-3); write(-7%3); write(7%-3); write(-7%-3);}",
     "program": [
       {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
+      {
         "CONST": -7
       },
       {
@@ -245,15 +329,21 @@
       {
         "BINOP": "%"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "-2;-2;2;-1;1;-1"
+    "output": "-2, -2, 2, -1, 1, -1"
   },
   {
     "name": "precedence",
-    "source": "{write(2+3*4); write((2+3)*4); write(8-3-1); write(20/2/2); write(1 !! 0 && 0); write(2+3 == 5);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 2
       },
@@ -349,16 +439,22 @@
       {
         "BINOP": "=="
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "14;20;4;5;1;1"
+    "output": "14, 20, 4, 5, 1, 1"
   },
   {
     "name": "comparisons",
-    "source": "{write(2==2); write(2==3); write(2!=3); write(2!=2); write(2<3); write(2<2); write(2<=2); write(3<=2); write(3>2); write(2>2); write(2>=2); write(2>=3);}",
     "program": [
       {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
+      {
         "CONST": 2
       },
       {
@@ -477,16 +573,22 @@
       {
         "BINOP": ">="
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "1;0;1;0;1;0;1;0;1;0;1;0"
+    "output": "1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0"
   },
   {
     "name": "logic_truth_table",
-    "source": "{write(0&&0); write(0&&7); write(-2&&0); write(-2&&7); write(0!!0); write(0!!7); write(-2!!0); write(-2!!7);}",
     "program": [
       {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
+      {
         "CONST": 0
       },
       {
@@ -565,23 +667,33 @@
       {
         "BINOP": "!!"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "0;0;0;1;0;1;1;1"
+    "output": "0, 0, 0, 1, 0, 1, 1, 1"
   },
   {
     "name": "compound_arithmetic",
-    "source": "{x=10; x+=5; write(x); x-=3; write(x); x*=2; write(x); x/=5; write(x); x%=3; write(x);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 10
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 5
@@ -590,14 +702,20 @@
         "BINOP": "+"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 3
@@ -606,14 +724,20 @@
         "BINOP": "-"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 2
@@ -622,14 +746,20 @@
         "BINOP": "*"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 5
@@ -638,14 +768,20 @@
         "BINOP": "/"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 3
@@ -654,28 +790,42 @@
         "BINOP": "%"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "15;12;24;4;1"
+    "output": "15, 12, 24, 4, 1"
   },
   {
     "name": "compound_comparison_logic",
-    "source": "{x=2; x<= =3; write(x); x&&=5; write(x); x!!=0; write(x);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 2
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 3
@@ -684,14 +834,20 @@
         "BINOP": "<="
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 5
@@ -700,14 +856,20 @@
         "BINOP": "&&"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -716,20 +878,30 @@
         "BINOP": "!!"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "1;1;1"
+    "output": "1, 1, 1"
   },
   {
     "name": "if_true",
-    "source": "{if(5)write(1); else write(2); write(3);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 5
       },
@@ -756,15 +928,21 @@
       {
         "CONST": 3
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "1;3"
+    "output": "1, 3"
   },
   {
     "name": "if_false",
-    "source": "{if(0)write(1); else write(2); write(3);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
@@ -791,15 +969,21 @@
       {
         "CONST": 3
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "2;3"
+    "output": "2, 3"
   },
   {
     "name": "if_without_else",
-    "source": "{if(0)write(99); if(-2)write(7); write(8);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
@@ -841,21 +1025,31 @@
       {
         "CONST": 8
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "7;8"
+    "output": "7, 8"
   },
   {
     "name": "elif_first",
-    "source": "{read(x); if(x<0)write(1); elif(x==0)write(2); else write(3);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -877,7 +1071,9 @@
         "LABEL": "L_else_2"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -904,21 +1100,31 @@
       "WRITE",
       {
         "LABEL": "L_end_0"
-      }
+      },
+      "END"
     ],
     "input": "-4",
     "output": "1"
   },
   {
     "name": "elif_middle",
-    "source": "{read(x); if(x<0)write(1); elif(x==0)write(2); else write(3);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -940,7 +1146,9 @@
         "LABEL": "L_else_2"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -967,21 +1175,31 @@
       "WRITE",
       {
         "LABEL": "L_end_0"
-      }
+      },
+      "END"
     ],
     "input": "0",
     "output": "2"
   },
   {
     "name": "elif_last",
-    "source": "{read(x); if(x<0)write(1); elif(x==0)write(2); else write(3);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -1003,7 +1221,9 @@
         "LABEL": "L_else_2"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -1030,15 +1250,21 @@
       "WRITE",
       {
         "LABEL": "L_end_0"
-      }
+      },
+      "END"
     ],
     "input": "4",
     "output": "3"
   },
   {
     "name": "dangling_else",
-    "source": "{if(1) if(0)write(1); else write(2);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 1
       },
@@ -1073,15 +1299,21 @@
       },
       {
         "LABEL": "L_end_0"
-      }
+      },
+      "END"
     ],
     "input": "0",
     "output": "2"
   },
   {
     "name": "unreachable_error",
-    "source": "{if(0)write(missing); else write(7);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
@@ -1089,7 +1321,9 @@
         "JZ": "L_else_1"
       },
       {
-        "LD": "missing"
+        "LD": {
+          "Glob": "missing"
+        }
       },
       "WRITE",
       {
@@ -1104,15 +1338,21 @@
       "WRITE",
       {
         "LABEL": "L_end_0"
-      }
+      },
+      "END"
     ],
     "input": "0",
     "output": "7"
   },
   {
     "name": "while_zero_iterations",
-    "source": "{while(0)write(99); write(1);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "JMP": "L_while_cond_3"
       },
@@ -1135,20 +1375,28 @@
       {
         "CONST": 1
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "1"
   },
   {
     "name": "while_countdown",
-    "source": "{x=3; while(x){write(x); x-=1;} write(x);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 3
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "JMP": "L_while_cond_4"
@@ -1157,11 +1405,15 @@
         "LABEL": "L_while_cody_3"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 1
@@ -1170,40 +1422,56 @@
         "BINOP": "-"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "LABEL": "L_while_cond_4"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "JNZ": "L_while_cody_3"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "3;2;1;0"
+    "output": "3, 2, 1, 0"
   },
   {
     "name": "do_once",
-    "source": "{x=0; do {x+=1; write(x);} while(0);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "LABEL": "L_while_cody_2"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 1
@@ -1212,10 +1480,14 @@
         "BINOP": "+"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
@@ -1226,26 +1498,36 @@
       },
       {
         "JNZ": "L_while_cody_2"
-      }
+      },
+      "END"
     ],
     "input": "0",
     "output": "1"
   },
   {
     "name": "do_loop",
-    "source": "{x=0; do {x+=1; write(x);} while(x<3);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "LABEL": "L_while_cody_2"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 1
@@ -1254,17 +1536,23 @@
         "BINOP": "+"
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
         "LABEL": "L_while_cond_3"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 3
@@ -1274,20 +1562,28 @@
       },
       {
         "JNZ": "L_while_cody_2"
-      }
+      },
+      "END"
     ],
     "input": "0",
-    "output": "1;2;3"
+    "output": "1, 2, 3"
   },
   {
     "name": "for_loop",
-    "source": "{for(i=0; i<4; i+=1)write(i); write(i);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "JMP": "L_while_cond_4"
@@ -1296,11 +1592,15 @@
         "LABEL": "L_while_cody_3"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       "WRITE",
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 1
@@ -1309,13 +1609,17 @@
         "BINOP": "+"
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "LABEL": "L_while_cond_4"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 4
@@ -1327,22 +1631,32 @@
         "JNZ": "L_while_cody_3"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "0;1;2;3;4"
+    "output": "0, 1, 2, 3, 4"
   },
   {
     "name": "for_zero_iterations",
-    "source": "{for(i=5; i<3; i+=1)write(99); write(i);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 5
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "JMP": "L_while_cond_4"
@@ -1355,7 +1669,9 @@
       },
       "WRITE",
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 1
@@ -1364,13 +1680,17 @@
         "BINOP": "+"
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "LABEL": "L_while_cond_4"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 3
@@ -1382,22 +1702,32 @@
         "JNZ": "L_while_cody_3"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "5"
   },
   {
     "name": "nested_loops",
-    "source": "{for(i=1; i<=2; i+=1){for(j=1; j<=3; j+=1)write(i*10+j);}}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 1
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "JMP": "L_while_cond_3"
@@ -1409,7 +1739,9 @@
         "CONST": 1
       },
       {
-        "ST": "j"
+        "ST": {
+          "Glob": "j"
+        }
       },
       {
         "JMP": "L_while_cond_7"
@@ -1418,7 +1750,9 @@
         "LABEL": "L_while_cody_6"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 10
@@ -1427,14 +1761,18 @@
         "BINOP": "*"
       },
       {
-        "LD": "j"
+        "LD": {
+          "Glob": "j"
+        }
       },
       {
         "BINOP": "+"
       },
       "WRITE",
       {
-        "LD": "j"
+        "LD": {
+          "Glob": "j"
+        }
       },
       {
         "CONST": 1
@@ -1443,13 +1781,17 @@
         "BINOP": "+"
       },
       {
-        "ST": "j"
+        "ST": {
+          "Glob": "j"
+        }
       },
       {
         "LABEL": "L_while_cond_7"
       },
       {
-        "LD": "j"
+        "LD": {
+          "Glob": "j"
+        }
       },
       {
         "CONST": 3
@@ -1461,7 +1803,9 @@
         "JNZ": "L_while_cody_6"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 1
@@ -1470,13 +1814,17 @@
         "BINOP": "+"
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "LABEL": "L_while_cond_3"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 2
@@ -1486,20 +1834,28 @@
       },
       {
         "JNZ": "L_while_cody_2"
-      }
+      },
+      "END"
     ],
     "input": "0",
-    "output": "11;12;13;21;22;23"
+    "output": "11, 12, 13, 21, 22, 23"
   },
   {
     "name": "branch_inside_loop",
-    "source": "{for(i=0; i<5; i+=1){if(i%2==0)write(i); else skip;}}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "JMP": "L_while_cond_3"
@@ -1508,7 +1864,9 @@
         "LABEL": "L_while_cody_2"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 2
@@ -1526,7 +1884,9 @@
         "JZ": "L_else_5"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       "WRITE",
       {
@@ -1539,7 +1899,9 @@
         "LABEL": "L_seq_4"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 1
@@ -1548,13 +1910,17 @@
         "BINOP": "+"
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "LABEL": "L_while_cond_3"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 5
@@ -1564,24 +1930,34 @@
       },
       {
         "JNZ": "L_while_cody_2"
-      }
+      },
+      "END"
     ],
     "input": "0",
-    "output": "0;2;4"
+    "output": "0, 2, 4"
   },
   {
     "name": "factorial",
-    "source": "{read(n); result=1; while(n>1){result*=n; n-=1;} write(result);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       "READ",
       {
-        "ST": "n"
+        "ST": {
+          "Glob": "n"
+        }
       },
       {
         "CONST": 1
       },
       {
-        "ST": "result"
+        "ST": {
+          "Glob": "result"
+        }
       },
       {
         "JMP": "L_while_cond_5"
@@ -1590,19 +1966,27 @@
         "LABEL": "L_while_cody_4"
       },
       {
-        "LD": "result"
+        "LD": {
+          "Glob": "result"
+        }
       },
       {
-        "LD": "n"
+        "LD": {
+          "Glob": "n"
+        }
       },
       {
         "BINOP": "*"
       },
       {
-        "ST": "result"
+        "ST": {
+          "Glob": "result"
+        }
       },
       {
-        "LD": "n"
+        "LD": {
+          "Glob": "n"
+        }
       },
       {
         "CONST": 1
@@ -1611,13 +1995,17 @@
         "BINOP": "-"
       },
       {
-        "ST": "n"
+        "ST": {
+          "Glob": "n"
+        }
       },
       {
         "LABEL": "L_while_cond_5"
       },
       {
-        "LD": "n"
+        "LD": {
+          "Glob": "n"
+        }
       },
       {
         "CONST": 1
@@ -1629,26 +2017,38 @@
         "JNZ": "L_while_cody_4"
       },
       {
-        "LD": "result"
+        "LD": {
+          "Glob": "result"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "6",
     "output": "720"
   },
   {
     "name": "factorial_zero",
-    "source": "{read(n); result=1; while(n>1){result*=n; n-=1;} write(result);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       "READ",
       {
-        "ST": "n"
+        "ST": {
+          "Glob": "n"
+        }
       },
       {
         "CONST": 1
       },
       {
-        "ST": "result"
+        "ST": {
+          "Glob": "result"
+        }
       },
       {
         "JMP": "L_while_cond_5"
@@ -1657,19 +2057,27 @@
         "LABEL": "L_while_cody_4"
       },
       {
-        "LD": "result"
+        "LD": {
+          "Glob": "result"
+        }
       },
       {
-        "LD": "n"
+        "LD": {
+          "Glob": "n"
+        }
       },
       {
         "BINOP": "*"
       },
       {
-        "ST": "result"
+        "ST": {
+          "Glob": "result"
+        }
       },
       {
-        "LD": "n"
+        "LD": {
+          "Glob": "n"
+        }
       },
       {
         "CONST": 1
@@ -1678,13 +2086,17 @@
         "BINOP": "-"
       },
       {
-        "ST": "n"
+        "ST": {
+          "Glob": "n"
+        }
       },
       {
         "LABEL": "L_while_cond_5"
       },
       {
-        "LD": "n"
+        "LD": {
+          "Glob": "n"
+        }
       },
       {
         "CONST": 1
@@ -1696,24 +2108,36 @@
         "JNZ": "L_while_cody_4"
       },
       {
-        "LD": "result"
+        "LD": {
+          "Glob": "result"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "1"
   },
   {
     "name": "gcd",
-    "source": "{read(a); read(b); while(b!=0){r=a%b; a=b; b=r;} write(a);}",
     "program": [
-      "READ",
       {
-        "ST": "a"
+        "BEGIN": [
+          0,
+          0
+        ]
       },
       "READ",
       {
-        "ST": "b"
+        "ST": {
+          "Glob": "a"
+        }
+      },
+      "READ",
+      {
+        "ST": {
+          "Glob": "b"
+        }
       },
       {
         "JMP": "L_while_cond_5"
@@ -1722,34 +2146,50 @@
         "LABEL": "L_while_cody_4"
       },
       {
-        "LD": "a"
+        "LD": {
+          "Glob": "a"
+        }
       },
       {
-        "LD": "b"
+        "LD": {
+          "Glob": "b"
+        }
       },
       {
         "BINOP": "%"
       },
       {
-        "ST": "r"
+        "ST": {
+          "Glob": "r"
+        }
       },
       {
-        "LD": "b"
+        "LD": {
+          "Glob": "b"
+        }
       },
       {
-        "ST": "a"
+        "ST": {
+          "Glob": "a"
+        }
       },
       {
-        "LD": "r"
+        "LD": {
+          "Glob": "r"
+        }
       },
       {
-        "ST": "b"
+        "ST": {
+          "Glob": "b"
+        }
       },
       {
         "LABEL": "L_while_cond_5"
       },
       {
-        "LD": "b"
+        "LD": {
+          "Glob": "b"
+        }
       },
       {
         "CONST": 0
@@ -1761,34 +2201,48 @@
         "JNZ": "L_while_cody_4"
       },
       {
-        "LD": "a"
+        "LD": {
+          "Glob": "a"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "48,18",
     "output": "6"
   },
   {
     "name": "fibonacci",
-    "source": "{a=0; b=1; for(i=0; i<8; i+=1){write(a); next=a+b; a=b; b=next;}}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
       {
-        "ST": "a"
+        "ST": {
+          "Glob": "a"
+        }
       },
       {
         "CONST": 1
       },
       {
-        "ST": "b"
+        "ST": {
+          "Glob": "b"
+        }
       },
       {
         "CONST": 0
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "JMP": "L_while_cond_5"
@@ -1797,35 +2251,53 @@
         "LABEL": "L_while_cody_4"
       },
       {
-        "LD": "a"
+        "LD": {
+          "Glob": "a"
+        }
       },
       "WRITE",
       {
-        "LD": "a"
+        "LD": {
+          "Glob": "a"
+        }
       },
       {
-        "LD": "b"
+        "LD": {
+          "Glob": "b"
+        }
       },
       {
         "BINOP": "+"
       },
       {
-        "ST": "next"
+        "ST": {
+          "Glob": "next"
+        }
       },
       {
-        "LD": "b"
+        "LD": {
+          "Glob": "b"
+        }
       },
       {
-        "ST": "a"
+        "ST": {
+          "Glob": "a"
+        }
       },
       {
-        "LD": "next"
+        "LD": {
+          "Glob": "next"
+        }
       },
       {
-        "ST": "b"
+        "ST": {
+          "Glob": "b"
+        }
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 1
@@ -1834,13 +2306,17 @@
         "BINOP": "+"
       },
       {
-        "ST": "i"
+        "ST": {
+          "Glob": "i"
+        }
       },
       {
         "LABEL": "L_while_cond_5"
       },
       {
-        "LD": "i"
+        "LD": {
+          "Glob": "i"
+        }
       },
       {
         "CONST": 8
@@ -1850,24 +2326,34 @@
       },
       {
         "JNZ": "L_while_cody_4"
-      }
+      },
+      "END"
     ],
     "input": "0",
-    "output": "0;1;1;2;3;5;8;13"
+    "output": "0, 1, 1, 2, 3, 5, 8, 13"
   },
   {
     "name": "sum_until_zero",
-    "source": "{sum=0; read(x); while(x!=0){sum+=x; read(x);} write(sum);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
       {
-        "ST": "sum"
+        "ST": {
+          "Glob": "sum"
+        }
       },
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "JMP": "L_while_cond_5"
@@ -1876,26 +2362,36 @@
         "LABEL": "L_while_cody_4"
       },
       {
-        "LD": "sum"
+        "LD": {
+          "Glob": "sum"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "BINOP": "+"
       },
       {
-        "ST": "sum"
+        "ST": {
+          "Glob": "sum"
+        }
       },
       "READ",
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "LABEL": "L_while_cond_5"
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 0
@@ -1907,97 +2403,145 @@
         "JNZ": "L_while_cody_4"
       },
       {
-        "LD": "sum"
+        "LD": {
+          "Glob": "sum"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "5,-2,9,0",
     "output": "12"
   },
   {
     "name": "comments_and_identifiers",
-    "source": "{-- line comment\n aB_2=3 (* outer (* nested *) comment *); write(aB_2);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 3
       },
       {
-        "ST": "aB_2"
+        "ST": {
+          "Glob": "aB_2"
+        }
       },
       {
-        "LD": "aB_2"
+        "LD": {
+          "Glob": "aB_2"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "3"
   },
   {
     "name": "optional_semicolons",
-    "source": "{x=3 write(x) {x=4 write(x)} skip}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 3
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
         "CONST": 4
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "3;4"
+    "output": "3, 4"
   },
   {
     "name": "global_block_scope",
-    "source": "{x=1; {x=2; y=3;} write(x); write(y);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 1
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 2
       },
       {
-        "ST": "x"
+        "ST": {
+          "Glob": "x"
+        }
       },
       {
         "CONST": 3
       },
       {
-        "ST": "y"
+        "ST": {
+          "Glob": "y"
+        }
       },
       {
-        "LD": "x"
+        "LD": {
+          "Glob": "x"
+        }
       },
       "WRITE",
       {
-        "LD": "y"
+        "LD": {
+          "Glob": "y"
+        }
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "2;3"
+    "output": "2, 3"
   },
   {
     "name": "int32_wrap",
-    "source": "{write(2147483647+1); write(-2147483648-1); write(50000*50000);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 2147483647
       },
@@ -2027,19 +2571,28 @@
       {
         "BINOP": "*"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
-    "output": "-2147483648;2147483647;-1794967296"
+    "output": "-2147483648, 2147483647, -1794967296"
   },
   {
     "name": "undefined_variable",
-    "source": "{write(x);}",
     "program": [
       {
-        "LD": "x"
+        "BEGIN": [
+          0,
+          0
+        ]
       },
-      "WRITE"
+      {
+        "LD": {
+          "Glob": "x"
+        }
+      },
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "",
@@ -2047,16 +2600,26 @@
   },
   {
     "name": "input_exhausted",
-    "source": "{read(a); read(b);}",
     "program": [
-      "READ",
       {
-        "ST": "a"
+        "BEGIN": [
+          0,
+          0
+        ]
       },
       "READ",
       {
-        "ST": "b"
-      }
+        "ST": {
+          "Glob": "a"
+        }
+      },
+      "READ",
+      {
+        "ST": {
+          "Glob": "b"
+        }
+      },
+      "END"
     ],
     "input": "1",
     "output": "",
@@ -2064,8 +2627,13 @@
   },
   {
     "name": "divide_by_zero",
-    "source": "{write(1/0);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 1
       },
@@ -2075,7 +2643,8 @@
       {
         "BINOP": "/"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "",
@@ -2083,8 +2652,13 @@
   },
   {
     "name": "modulo_by_zero",
-    "source": "{write(1%0);}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 1
       },
@@ -2094,7 +2668,8 @@
       {
         "BINOP": "%"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "",
@@ -2102,8 +2677,13 @@
   },
   {
     "name": "eager_and",
-    "source": "{write(0 && (1/0));}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 0
       },
@@ -2119,7 +2699,8 @@
       {
         "BINOP": "&&"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "",
@@ -2127,8 +2708,13 @@
   },
   {
     "name": "eager_or",
-    "source": "{write(1 !! (1/0));}",
     "program": [
+      {
+        "BEGIN": [
+          0,
+          0
+        ]
+      },
       {
         "CONST": 1
       },
@@ -2144,7 +2730,8 @@
       {
         "BINOP": "!!"
       },
-      "WRITE"
+      "WRITE",
+      "END"
     ],
     "input": "0",
     "output": "",

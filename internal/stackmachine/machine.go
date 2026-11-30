@@ -14,8 +14,6 @@ type StackMachine struct {
 	globals            map[string]runtime.Value
 	frame              *activation
 	control            []controlFrame
-	memory             namespace
-	scopes             []namespace
 	instructions       []instruction
 	instructionPointer int32
 	labels             map[string]int32
@@ -25,9 +23,7 @@ func (m *StackMachine) Run(input io.Reader, output io.Writer) error {
 	m.stack = nil
 	m.frame = nil
 	m.control = nil
-	m.memory = namespace{make(map[string]runtime.Value)}
-	m.globals = m.memory[0]
-	m.scopes = nil
+	m.globals = make(map[string]runtime.Value)
 	m.instructionPointer = 0
 	values, err := runtime.ReadInput(input)
 	if err != nil {
@@ -88,18 +84,8 @@ func (m *StackMachine) run(input []runtime.Value) ([]runtime.Value, error) {
 			err = m.makeSExpression(inst.operand, inst.value)
 		case "LENGTH", "ELEM", "SET":
 			err = m.aggregate(inst.opcode)
-		case "LD":
-			if inst.location.Kind != "" {
-				err = m.access(inst)
-			} else {
-				err = m.load(inst.operand)
-			}
-		case "ST":
-			if inst.location.Kind != "" {
-				err = m.access(inst)
-			} else {
-				err = m.store(inst.operand)
-			}
+		case "LD", "ST":
+			err = m.access(inst)
 		case "BINOP":
 			err = m.binary(inst.operand)
 		case "JMP", "JZ", "JNZ":
@@ -115,8 +101,6 @@ func (m *StackMachine) run(input []runtime.Value) ([]runtime.Value, error) {
 			_, err = m.pop()
 		case "PATT":
 			err = m.testPattern(inst)
-		case "SCOPE", "ENTER", "LEAVE":
-			err = m.scope(inst.opcode)
 		case "MF":
 			var value runtime.Value
 			value, err = m.pop()
@@ -141,34 +125,6 @@ func (m *StackMachine) pop() (runtime.Value, error) {
 	m.stack[i] = nil
 	m.stack = m.stack[:i]
 	return v, nil
-}
-
-func (m *StackMachine) load(name string) error {
-	for i := len(m.memory) - 1; i >= 0; i-- {
-		if value, exists := m.memory[i][name]; exists {
-			m.stack = append(m.stack, value)
-			return nil
-		}
-	}
-	return fmt.Errorf("ERROR: variable \"%s\" is undefined", name)
-}
-
-func (m *StackMachine) store(name string) error {
-	v, err := m.pop()
-	if err != nil {
-		return err
-	}
-	if len(m.memory) == 0 {
-		return errors.New("ERROR: scope exhausted")
-	}
-	for i := len(m.memory) - 1; i >= 0; i-- {
-		if _, exists := m.memory[i][name]; exists {
-			m.memory[i][name] = v
-			return nil
-		}
-	}
-	m.memory[0][name] = v
-	return nil
 }
 
 func (m *StackMachine) replace(count int, value runtime.Value) {

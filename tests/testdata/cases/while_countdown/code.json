@@ -1,9 +1,17 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 3
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "JMP": "L_while_cond_4"
@@ -12,11 +20,15 @@
     "LABEL": "L_while_cody_3"
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   "WRITE",
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 1
@@ -25,19 +37,26 @@
     "BINOP": "-"
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "LABEL": "L_while_cond_4"
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "JNZ": "L_while_cody_3"
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

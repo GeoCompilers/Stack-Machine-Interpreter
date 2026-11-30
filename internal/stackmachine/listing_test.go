@@ -1,48 +1,24 @@
 package stackmachine
 
 import (
-	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 )
 
-func TestReferenceListing(t *testing.T) {
-	data, err := os.ReadFile("../../tests/testdata/listing_reference.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var corpus struct {
-		Cases []struct {
-			Name         string
-			Instructions json.RawMessage
-			Expected     string
-		}
-	}
-	if err := json.Unmarshal(data, &corpus); err != nil {
-		t.Fatal(err)
-	}
-	if len(corpus.Cases) != 9 {
-		t.Fatalf("expected 9 cases, got %d", len(corpus.Cases))
-	}
-	for _, tc := range corpus.Cases {
-		t.Run(tc.Name, func(t *testing.T) {
-			got, err := Listing(tc.Instructions)
-			if err != nil || string(got) != tc.Expected {
-				t.Fatalf("err=%v\ngot:\n%swant:\n%s", err, got, tc.Expected)
-			}
-		})
-	}
-}
-
 func TestListingControlFlow(t *testing.T) {
 	for _, tc := range []struct{ name, code, want string }{
-		{"jump_keeps_depth", `[{"CONST":7},{"JMP":"end"},{"LABEL":"end"},"WRITE"]`, "JMP end                         --   1"},
-		{"dead_code", `[{"JMP":"end"},"DROP",{"LABEL":"end"}]`, "DROP                            --   ?"},
-		{"failure_terminal", `[{"CONST":7},"MF","DROP"]`, "MF                              --   0"},
-		{"array_zero", `[{"ARRAY":0},"WRITE"]`, "ARRAY 0                         --   1"},
-		{"consecutive_labels", `[{"LABEL":"one"},{"LABEL":"two"},{"CONST":7},"WRITE"]`, "one:                            \ntwo:                            CONST 7"},
-		{"long_label", `[{"LABEL":"abcdefghijklmnopqrstuvwxyzabcdefghijk"},{"CONST":7}]`, "abcdefghijklmnopqrstuvwxyzabcdefghijk: CONST 7"},
+		{"arithmetic", `[{"BEGIN":[0,0]},{"CONST":1},{"CONST":2},{"BINOP":"+"},"WRITE","END"]`, `BINOP "+"`},
+		{"string", `[{"BEGIN":[0,0]},{"STRING":"hello"},"WRITE","END"]`, `STRING "hello"`},
+		{"sexp", `[{"BEGIN":[0,0]},{"SEXP":["Leaf",0]},"WRITE","END"]`, `SEXP "Leaf", 0`},
+		{"type_pattern", `[{"BEGIN":[0,0]},{"CONST":1},{"PATT":"int"},"WRITE","END"]`, "PATT #int"},
+		{"tag_pattern", `[{"BEGIN":[0,0]},{"SEXP":["Leaf",0]},{"PATT":{"tag":{"name":"Leaf","length":0}}},"WRITE","END"]`, `PATT TAG "Leaf", 0`},
+		{"global", `[{"BEGIN":[0,0]},{"CONST":1},{"ST":{"Glob":"x"}},{"LD":{"Glob":"x"}},"WRITE","END"]`, `LD Glob("x")`},
+		{"jump_keeps_depth", `[{"BEGIN":[0,0]},{"CONST":7},{"JMP":"end"},{"LABEL":"end"},"WRITE","END"]`, "JMP end                         --   1"},
+		{"dead_code", `[{"BEGIN":[0,0]},{"JMP":"end"},"DROP",{"LABEL":"end"},"END"]`, "DROP                            --   ?"},
+		{"failure_terminal", `[{"BEGIN":[0,0]},{"CONST":7},"MF","DROP","END"]`, "MF                              --   0"},
+		{"array_zero", `[{"BEGIN":[0,0]},{"ARRAY":0},"WRITE","END"]`, "ARRAY 0                         --   1"},
+		{"consecutive_labels", `[{"BEGIN":[0,0]},{"LABEL":"one"},{"LABEL":"two"},{"CONST":7},"WRITE","END"]`, "one:                            \ntwo:                            CONST 7"},
+		{"long_label", `[{"BEGIN":[0,0]},{"LABEL":"abcdefghijklmnopqrstuvwxyzabcdefghijk"},{"CONST":7},"DROP","END"]`, "abcdefghijklmnopqrstuvwxyzabcdefghijk: CONST 7"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out, err := Listing([]byte(tc.code))
@@ -51,7 +27,7 @@ func TestListingControlFlow(t *testing.T) {
 			}
 		})
 	}
-	for _, code := range []string{`["WRITE"]`, `[{"JMP":"missing"}]`, `["invalid"]`, `["READ",{"JZ":"end"},{"CONST":1},{"LABEL":"end"}]`} {
+	for _, code := range []string{`[{"BEGIN":[0,0]},"WRITE","END"]`, `[{"BEGIN":[0,0]},{"JMP":"missing"},"END"]`, `["invalid"]`, `[{"BEGIN":[0,0]},"READ",{"JZ":"end"},{"CONST":1},{"LABEL":"end"},"END"]`} {
 		if listing, err := Listing([]byte(code)); err == nil || listing != nil {
 			t.Fatalf("invalid code %s: listing=%s error=%v", code, listing, err)
 		}

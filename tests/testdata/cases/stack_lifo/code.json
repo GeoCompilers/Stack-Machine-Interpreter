@@ -1,5 +1,11 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 1
   },
   {
@@ -10,5 +16,6 @@
   },
   "WRITE",
   "WRITE",
-  "WRITE"
+  "WRITE",
+  "END"
 ]

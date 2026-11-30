@@ -1,11 +1,21 @@
 [
-  "READ",
   {
-    "ST": "a"
+    "BEGIN": [
+      0,
+      0
+    ]
   },
   "READ",
   {
-    "ST": "b"
+    "ST": {
+      "Glob": "a"
+    }
+  },
+  "READ",
+  {
+    "ST": {
+      "Glob": "b"
+    }
   },
   {
     "JMP": "L_while_cond_5"
@@ -14,34 +24,50 @@
     "LABEL": "L_while_cody_4"
   },
   {
-    "LD": "a"
+    "LD": {
+      "Glob": "a"
+    }
   },
   {
-    "LD": "b"
+    "LD": {
+      "Glob": "b"
+    }
   },
   {
     "BINOP": "%"
   },
   {
-    "ST": "r"
+    "ST": {
+      "Glob": "r"
+    }
   },
   {
-    "LD": "b"
+    "LD": {
+      "Glob": "b"
+    }
   },
   {
-    "ST": "a"
+    "ST": {
+      "Glob": "a"
+    }
   },
   {
-    "LD": "r"
+    "LD": {
+      "Glob": "r"
+    }
   },
   {
-    "ST": "b"
+    "ST": {
+      "Glob": "b"
+    }
   },
   {
     "LABEL": "L_while_cond_5"
   },
   {
-    "LD": "b"
+    "LD": {
+      "Glob": "b"
+    }
   },
   {
     "CONST": 0
@@ -53,7 +79,10 @@
     "JNZ": "L_while_cody_4"
   },
   {
-    "LD": "a"
+    "LD": {
+      "Glob": "a"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

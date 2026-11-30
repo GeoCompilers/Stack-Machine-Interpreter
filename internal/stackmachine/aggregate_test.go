@@ -10,40 +10,40 @@ import (
 
 func TestAggregateInstructions(t *testing.T) {
 	for _, test := range []struct{ name, code, input, output, message string }{
-		{"array_order", `[{"CONST":1},{"CONST":2},{"CONST":3},{"ARRAY":3},"WRITE"]`, "", "[1; 2; 3]", ""},
-		{"array_preserves_lower_stack", `[{"CONST":99},{"CONST":1},{"CONST":2},{"ARRAY":2},"WRITE","WRITE"]`, "", "[1; 2]; 99", ""},
-		{"empty_array", `[{"ARRAY":0},"WRITE"]`, "", "[]", ""},
-		{"empty_array_preserves_stack", `[{"CONST":7},{"ARRAY":0},"WRITE","WRITE"]`, "", "[]; 7", ""},
-		{"stack_backing_storage", `[{"CONST":1},{"CONST":2},{"ARRAY":2},{"ST":"a"},{"CONST":99},{"CONST":100},{"ARRAY":2},"WRITE",{"LD":"a"},"WRITE"]`, "", "[99; 100]; [1; 2]", ""},
-		{"nested_mixed", `[{"CONST":1},{"STRING":"x"},{"CONST":2},{"ARRAY":1},{"ARRAY":3},"WRITE"]`, "", "[1; x; [2]]", ""},
-		{"string_empty", `[{"STRING":""},"WRITE",{"CONST":1},"WRITE"]`, "", "; 1", ""},
-		{"string_literal_quotes", `[{"STRING":"\"abc\""},"WRITE"]`, "", `"abc"`, ""},
-		{"string_byte_length", `[{"STRING":"я🙂"},"LENGTH","WRITE"]`, "", "6", ""},
-		{"string_byte_element", `[{"STRING":"я"},{"CONST":1},"ELEM","WRITE"]`, "", "143", ""},
-		{"array_element", `[{"STRING":"x"},{"CONST":2},{"ARRAY":2},{"CONST":0},"ELEM","WRITE"]`, "", "x", ""},
-		{"set_alias_and_deferred_write", `[{"STRING":"abc"},{"ST":"a"},{"LD":"a"},{"ST":"b"},{"LD":"a"},"WRITE",{"LD":"b"},{"CONST":1},{"CONST":90},"SET"]`, "", "aZc", ""},
-		{"independent_string_literals", `[{"STRING":"abc"},{"ST":"a"},{"LD":"a"},"WRITE",{"LD":"a"},{"CONST":0},{"CONST":90},"SET",{"STRING":"abc"},"WRITE"]`, "", "Zbc; abc", ""},
-		{"array_set_changes_type", `[{"CONST":1},{"ARRAY":1},{"ST":"a"},{"LD":"a"},"WRITE",{"LD":"a"},{"CONST":0},{"STRING":"x"},"SET"]`, "", "[x]", ""},
-		{"set_leaves_no_result", `[{"CONST":8},{"STRING":"a"},{"CONST":0},{"CONST":90},"SET","WRITE"]`, "", "8", ""},
-		{"read_mixed", `["READ","WRITE","READ","WRITE"]`, `"hello",[1,"x",[]]`, "hello; [1; x; []]", ""},
-		{"read_quote", `["READ","WRITE"]`, `"a""b"`, `a"b`, ""},
-		{"read_comments", `["READ","WRITE"]`, `(* nested (* comment *) *) [1,-- x
-"a",[]]`, "[1; a; []]", ""},
-		{"bad_input_before_execution", `[{"CONST":7},"WRITE"]`, "1,", "", "Input error:"},
-		{"bounds", `[{"STRING":"ab"},{"CONST":2},"ELEM"]`, "", "", "ERROR: index 2 is out of bounds [0, 2)"},
-		{"negative_index", `[{"ARRAY":0},{"CONST":-1},"ELEM"]`, "", "", "ERROR: index -1 is out of bounds [0, 0)"},
-		{"index_type_first", `[{"CONST":1},{"STRING":"x"},"ELEM"]`, "", "", `ERROR: integer value expected but "x" given`},
-		{"object_type", `[{"CONST":1},{"CONST":0},"ELEM"]`, "", "", `ERROR: array/string value expected but "1" is given`},
-		{"length_type", `[{"CONST":1},"LENGTH"]`, "", "", `ERROR: array/string value expected but "1" is given`},
-		{"set_bounds_before_value_type", `[{"STRING":"a"},{"CONST":1},{"ARRAY":0},"SET"]`, "", "", "ERROR: index 1 is out of bounds [0, 1)"},
-		{"char_overflow", `[{"STRING":"a"},{"CONST":0},{"CONST":256},"SET"]`, "", "", `Invalid_argument("Char.chr")`},
-		{"char_negative", `[{"STRING":"a"},{"CONST":0},{"CONST":-1},"SET"]`, "", "", `Invalid_argument("Char.chr")`},
-		{"char_zero", `[{"STRING":"a"},{"ST":"s"},{"LD":"s"},{"CONST":0},{"CONST":0},"SET",{"LD":"s"},"WRITE"]`, "", "\x00", ""},
-		{"char_255", `[{"STRING":"a"},{"ST":"s"},{"LD":"s"},{"CONST":0},{"CONST":255},"SET",{"LD":"s"},"WRITE"]`, "", "�", ""},
-		{"truncated_utf8", `[{"STRING":"ab"},{"ST":"s"},{"LD":"s"},{"CONST":0},{"CONST":226},"SET",{"LD":"s"},{"CONST":1},{"CONST":130},"SET",{"LD":"s"},"WRITE"]`, "", "�", ""},
-		{"condition_type", `[{"STRING":"a"},{"JZ":"end"},{"LABEL":"end"}]`, "", "", `ERROR: integer value expected but "a" given`},
-		{"right_operand_type_first", `[{"STRING":"left"},{"STRING":"right"},{"BINOP":"-"}]`, "", "", `ERROR: integer value expected but "right" given`},
-		{"partial_output_discarded", `[{"CONST":7},"WRITE",{"LD":"missing"},"WRITE"]`, "", "", `ERROR: variable "missing" is undefined`},
+		{"array_order", `[{"BEGIN":[0,0]},{"CONST":1},{"CONST":2},{"CONST":3},{"ARRAY":3},"WRITE","END"]`, "", "[1, 2, 3]", ""},
+		{"array_preserves_lower_stack", `[{"BEGIN":[0,0]},{"CONST":99},{"CONST":1},{"CONST":2},{"ARRAY":2},"WRITE","WRITE","END"]`, "", "[1, 2], 99", ""},
+		{"empty_array", `[{"BEGIN":[0,0]},{"ARRAY":0},"WRITE","END"]`, "", "[]", ""},
+		{"empty_array_preserves_stack", `[{"BEGIN":[0,0]},{"CONST":7},{"ARRAY":0},"WRITE","WRITE","END"]`, "", "[], 7", ""},
+		{"stack_backing_storage", `[{"BEGIN":[0,0]},{"CONST":1},{"CONST":2},{"ARRAY":2},{"ST":{"Glob":"a"}},{"CONST":99},{"CONST":100},{"ARRAY":2},"WRITE",{"LD":{"Glob":"a"}},"WRITE","END"]`, "", "[99, 100], [1, 2]", ""},
+		{"nested_mixed", `[{"BEGIN":[0,0]},{"CONST":1},{"STRING":"x"},{"CONST":2},{"ARRAY":1},{"ARRAY":3},"WRITE","END"]`, "", "[1, \"x\", [2]]", ""},
+		{"string_empty", `[{"BEGIN":[0,0]},{"STRING":""},"WRITE",{"CONST":1},"WRITE","END"]`, "", "\"\", 1", ""},
+		{"string_literal_quotes", `[{"BEGIN":[0,0]},{"STRING":"\"abc\""},"WRITE","END"]`, "", "\"\"abc\"\"", ""},
+		{"string_byte_length", `[{"BEGIN":[0,0]},{"STRING":"я🙂"},"LENGTH","WRITE","END"]`, "", "6", ""},
+		{"string_byte_element", `[{"BEGIN":[0,0]},{"STRING":"я"},{"CONST":1},"ELEM","WRITE","END"]`, "", "143", ""},
+		{"array_element", `[{"BEGIN":[0,0]},{"STRING":"x"},{"CONST":2},{"ARRAY":2},{"CONST":0},"ELEM","WRITE","END"]`, "", "\"x\"", ""},
+		{"set_alias_and_deferred_write", `[{"BEGIN":[0,0]},{"STRING":"abc"},{"ST":{"Glob":"a"}},{"LD":{"Glob":"a"}},{"ST":{"Glob":"b"}},{"LD":{"Glob":"a"}},"WRITE",{"LD":{"Glob":"b"}},{"CONST":1},{"CONST":90},"SET","END"]`, "", "\"aZc\"", ""},
+		{"independent_string_literals", `[{"BEGIN":[0,0]},{"STRING":"abc"},{"ST":{"Glob":"a"}},{"LD":{"Glob":"a"}},"WRITE",{"LD":{"Glob":"a"}},{"CONST":0},{"CONST":90},"SET",{"STRING":"abc"},"WRITE","END"]`, "", "\"Zbc\", \"abc\"", ""},
+		{"array_set_changes_type", `[{"BEGIN":[0,0]},{"CONST":1},{"ARRAY":1},{"ST":{"Glob":"a"}},{"LD":{"Glob":"a"}},"WRITE",{"LD":{"Glob":"a"}},{"CONST":0},{"STRING":"x"},"SET","END"]`, "", "[\"x\"]", ""},
+		{"set_leaves_no_result", `[{"BEGIN":[0,0]},{"CONST":8},{"STRING":"a"},{"CONST":0},{"CONST":90},"SET","WRITE","END"]`, "", "8", ""},
+		{"read_mixed", `[{"BEGIN":[0,0]},"READ","WRITE","READ","WRITE","END"]`, `"hello",[1,"x",[]]`, "\"hello\", [1, \"x\", []]", ""},
+		{"read_quote", `[{"BEGIN":[0,0]},"READ","WRITE","END"]`, `"a""b"`, "\"a\"b\"", ""},
+		{"read_comments", `[{"BEGIN":[0,0]},"READ","WRITE","END"]`, `(* nested (* comment *) *) [1,-- x
+"a",[]]`, "[1, \"a\", []]", ""},
+		{"bad_input_before_execution", `[{"BEGIN":[0,0]},{"CONST":7},"WRITE","END"]`, "1,", "", "Input error:"},
+		{"bounds", `[{"BEGIN":[0,0]},{"STRING":"ab"},{"CONST":2},"ELEM","DROP","END"]`, "", "", "ERROR: index 2 is out of bounds [0, 2)"},
+		{"negative_index", `[{"BEGIN":[0,0]},{"ARRAY":0},{"CONST":-1},"ELEM","DROP","END"]`, "", "", "ERROR: index -1 is out of bounds [0, 0)"},
+		{"index_type_first", `[{"BEGIN":[0,0]},{"CONST":1},{"STRING":"x"},"ELEM","DROP","END"]`, "", "", `ERROR: integer value expected but ""x"" given`},
+		{"object_type", `[{"BEGIN":[0,0]},{"CONST":1},{"CONST":0},"ELEM","DROP","END"]`, "", "", `ERROR: array/string value expected but "1" is given`},
+		{"length_type", `[{"BEGIN":[0,0]},{"CONST":1},"LENGTH","DROP","END"]`, "", "", `ERROR: array/string/sexp value expected but "1" given`},
+		{"set_bounds_before_value_type", `[{"BEGIN":[0,0]},{"STRING":"a"},{"CONST":1},{"ARRAY":0},"SET","END"]`, "", "", "ERROR: index 1 is out of bounds [0, 1)"},
+		{"char_overflow", `[{"BEGIN":[0,0]},{"STRING":"a"},{"CONST":0},{"CONST":256},"SET","END"]`, "", "", "ERROR: Char.chr"},
+		{"char_negative", `[{"BEGIN":[0,0]},{"STRING":"a"},{"CONST":0},{"CONST":-1},"SET","END"]`, "", "", "ERROR: Char.chr"},
+		{"char_zero", `[{"BEGIN":[0,0]},{"STRING":"a"},{"ST":{"Glob":"s"}},{"LD":{"Glob":"s"}},{"CONST":0},{"CONST":0},"SET",{"LD":{"Glob":"s"}},"WRITE","END"]`, "", "\"\u0000\"", ""},
+		{"char_255", `[{"BEGIN":[0,0]},{"STRING":"a"},{"ST":{"Glob":"s"}},{"LD":{"Glob":"s"}},{"CONST":0},{"CONST":255},"SET",{"LD":{"Glob":"s"}},"WRITE","END"]`, "", "\"�\"", ""},
+		{"truncated_utf8", `[{"BEGIN":[0,0]},{"STRING":"ab"},{"ST":{"Glob":"s"}},{"LD":{"Glob":"s"}},{"CONST":0},{"CONST":226},"SET",{"LD":{"Glob":"s"}},{"CONST":1},{"CONST":130},"SET",{"LD":{"Glob":"s"}},"WRITE","END"]`, "", "\"��\"", ""},
+		{"condition_type", `[{"BEGIN":[0,0]},{"STRING":"a"},{"JZ":"end"},{"LABEL":"end"},"END"]`, "", "", `ERROR: integer value expected but ""a"" given`},
+		{"right_operand_type_first", `[{"BEGIN":[0,0]},{"STRING":"left"},{"STRING":"right"},{"BINOP":"-"},"DROP","END"]`, "", "", `ERROR: integer value expected but ""right"" given`},
+		{"partial_output_discarded", `[{"BEGIN":[0,0]},{"CONST":7},"WRITE",{"LD":{"Glob":"missing"}},"WRITE","END"]`, "", "", `ERROR: variable "missing" is undefined`},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			machine := newMachine(t, test.code)
@@ -74,6 +74,7 @@ func TestAggregateUnderflow(t *testing.T) {
 				} else {
 					instructions = append(instructions, opcode)
 				}
+				instructions = append(instructions, "END")
 				code, _ := json.Marshal(instructions)
 				machine := uncheckedMachine(t, string(code))
 				var out bytes.Buffer
@@ -84,7 +85,7 @@ func TestAggregateUnderflow(t *testing.T) {
 			})
 		}
 	}
-	machine := uncheckedMachine(t, `[{"ARRAY":2147483647}]`)
+	machine := uncheckedMachine(t, `[{"BEGIN":[0,0]},{"ARRAY":2147483647},"END"]`)
 	if err := machine.Run(strings.NewReader(""), &bytes.Buffer{}); err != errStack {
 		t.Fatalf("large count: %v", err)
 	}
@@ -92,9 +93,9 @@ func TestAggregateUnderflow(t *testing.T) {
 
 func TestInvalidAggregateInstructions(t *testing.T) {
 	for _, code := range []string{
-		`[{"ARRAY":-1}]`, `[{"ARRAY":null}]`, `[{"ARRAY":1.5}]`, `[{"ARRAY":2147483648}]`, `[{"ARRAY":"1"}]`,
-		`[{"ARRAY":1,"ARRAY":2}]`, `["ARRAY"]`, `["STRING"]`, `[{"STRING":null}]`, `[{"STRING":1}]`,
-		`[{"STRING":[]}]`, `[{"STRING":"x","STRING":"y"}]`, `[{"LENGTH":0}]`, `[{"ELEM":null}]`, `[{"SET":[]}]`,
+		`[{"BEGIN":[0,0]},{"ARRAY":-1},"END"]`, `[{"BEGIN":[0,0]},{"ARRAY":null},"END"]`, `[{"BEGIN":[0,0]},{"ARRAY":1.5},"END"]`, `[{"BEGIN":[0,0]},{"ARRAY":2147483648},"END"]`, `[{"BEGIN":[0,0]},{"ARRAY":"1"},"END"]`,
+		`[{"BEGIN":[0,0]},{"ARRAY":1,"ARRAY":2},"END"]`, `[{"BEGIN":[0,0]},"ARRAY","END"]`, `[{"BEGIN":[0,0]},"STRING","END"]`, `[{"BEGIN":[0,0]},{"STRING":null},"END"]`, `[{"BEGIN":[0,0]},{"STRING":1},"END"]`,
+		`[{"BEGIN":[0,0]},{"STRING":[]},"END"]`, `[{"BEGIN":[0,0]},{"STRING":"x","STRING":"y"},"END"]`, `[{"BEGIN":[0,0]},{"LENGTH":0},"END"]`, `[{"BEGIN":[0,0]},{"ELEM":null},"END"]`, `[{"BEGIN":[0,0]},{"SET":[]},"END"]`,
 	} {
 		if _, err := NewStackMachine([]byte(code)); err == nil {
 			t.Fatalf("accepted invalid instruction: %s", code)

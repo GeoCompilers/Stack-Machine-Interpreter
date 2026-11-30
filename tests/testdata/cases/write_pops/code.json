@@ -1,10 +1,17 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 9
   },
   {
     "CONST": 3
   },
   "WRITE",
-  "WRITE"
+  "WRITE",
+  "END"
 ]

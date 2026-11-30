@@ -1,9 +1,17 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 1
   },
   {
-    "ST": "i"
+    "ST": {
+      "Glob": "i"
+    }
   },
   {
     "JMP": "L_while_cond_3"
@@ -15,7 +23,9 @@
     "CONST": 1
   },
   {
-    "ST": "j"
+    "ST": {
+      "Glob": "j"
+    }
   },
   {
     "JMP": "L_while_cond_7"
@@ -24,7 +34,9 @@
     "LABEL": "L_while_cody_6"
   },
   {
-    "LD": "i"
+    "LD": {
+      "Glob": "i"
+    }
   },
   {
     "CONST": 10
@@ -33,14 +45,18 @@
     "BINOP": "*"
   },
   {
-    "LD": "j"
+    "LD": {
+      "Glob": "j"
+    }
   },
   {
     "BINOP": "+"
   },
   "WRITE",
   {
-    "LD": "j"
+    "LD": {
+      "Glob": "j"
+    }
   },
   {
     "CONST": 1
@@ -49,13 +65,17 @@
     "BINOP": "+"
   },
   {
-    "ST": "j"
+    "ST": {
+      "Glob": "j"
+    }
   },
   {
     "LABEL": "L_while_cond_7"
   },
   {
-    "LD": "j"
+    "LD": {
+      "Glob": "j"
+    }
   },
   {
     "CONST": 3
@@ -67,7 +87,9 @@
     "JNZ": "L_while_cody_6"
   },
   {
-    "LD": "i"
+    "LD": {
+      "Glob": "i"
+    }
   },
   {
     "CONST": 1
@@ -76,13 +98,17 @@
     "BINOP": "+"
   },
   {
-    "ST": "i"
+    "ST": {
+      "Glob": "i"
+    }
   },
   {
     "LABEL": "L_while_cond_3"
   },
   {
-    "LD": "i"
+    "LD": {
+      "Glob": "i"
+    }
   },
   {
     "CONST": 2
@@ -92,5 +118,6 @@
   },
   {
     "JNZ": "L_while_cody_2"
-  }
+  },
+  "END"
 ]

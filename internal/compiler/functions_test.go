@@ -33,6 +33,14 @@ func TestCompiledFunctionsCorpus(t *testing.T) {
 	}
 	count := 0
 	for _, tc := range corpus.Cases {
+		if tc.Name == "language_reference_first_branch" {
+			t.Run(tc.Name, func(t *testing.T) {
+				if _, err := compiler.Compile(tc.Program); err == nil {
+					t.Fatal("undefined name in an unreachable branch was accepted")
+				}
+			})
+			continue
+		}
 		if tc.Expected.Message != "" || excluded[tc.Name] {
 			continue
 		}
@@ -74,6 +82,8 @@ func TestCompiledFunctionsCorpus(t *testing.T) {
 
 func TestCompiledFunctionsStaticErrors(t *testing.T) {
 	cases := []string{
+		`{"assn":{"dst":"x","src":{"const":1}}}`,
+		`{"write":{"var":"x"}}`,
 		`{"scope":{"decls":[],"body":{"write":{"var":"missing"}}}}`,
 		`{"return":""}`,
 		`{"scope":{"decls":[{"name":"f","spec":{"fun":{"args":[],"body":{"write":{"var":"missing"}}}}}],"body":"skip"}}`,

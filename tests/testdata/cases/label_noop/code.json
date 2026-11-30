@@ -1,5 +1,11 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 7
   },
   {
@@ -8,5 +14,6 @@
   {
     "LABEL": "finish_2"
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

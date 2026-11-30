@@ -8,17 +8,17 @@ import (
 
 func TestStackVerification(t *testing.T) {
 	for _, tc := range []struct{ name, code, message string }{
-		{"empty", `[]`, ""},
-		{"jump_preserves_stack", `[{"CONST":7},{"JMP":"end"},"DROP","DROP",{"LABEL":"end"},"WRITE"]`, ""},
-		{"terminal_failure", `[{"CONST":1},"MF","DROP"]`, ""},
-		{"balanced_loop", `[{"LABEL":"loop"},"READ",{"JNZ":"loop"}]`, ""},
-		{"diamond", `["READ",{"JZ":"else"},{"CONST":1},{"JMP":"end"},{"LABEL":"else"},{"CONST":2},{"LABEL":"end"},"WRITE"]`, ""},
-		{"underflow", `["WRITE"]`, "stack exhausted"},
-		{"conditional_underflow", `["READ",{"JZ":"end"},"DROP",{"LABEL":"end"}]`, "stack exhausted"},
-		{"jump_target_underflow", `[{"JMP":"end"},{"CONST":1},{"LABEL":"end"},"WRITE"]`, "stack exhausted"},
-		{"conflicting_join", `["READ",{"JZ":"end"},{"CONST":1},{"LABEL":"end"}]`, "conflicting stack depths"},
-		{"growing_loop", `[{"LABEL":"loop"},{"CONST":1},{"JMP":"loop"}]`, "conflicting stack depths"},
-		{"exit_join", `["READ",{"JZ":"end"},{"CONST":1},{"JMP":"end"},{"LABEL":"end"}]`, "conflicting stack depths"},
+		{"empty", `[{"BEGIN":[0,0]},"END"]`, ""},
+		{"jump_preserves_stack", `[{"BEGIN":[0,0]},{"CONST":7},{"JMP":"end"},"DROP","DROP",{"LABEL":"end"},"WRITE","END"]`, ""},
+		{"terminal_failure", `[{"BEGIN":[0,0]},{"CONST":1},"MF","DROP","END"]`, ""},
+		{"balanced_loop", `[{"BEGIN":[0,0]},{"LABEL":"loop"},"READ",{"JNZ":"loop"},"END"]`, ""},
+		{"diamond", `[{"BEGIN":[0,0]},"READ",{"JZ":"else"},{"CONST":1},{"JMP":"end"},{"LABEL":"else"},{"CONST":2},{"LABEL":"end"},"WRITE","END"]`, ""},
+		{"underflow", `[{"BEGIN":[0,0]},"WRITE","END"]`, "stack exhausted"},
+		{"conditional_underflow", `[{"BEGIN":[0,0]},"READ",{"JZ":"end"},"DROP",{"LABEL":"end"},"END"]`, "stack exhausted"},
+		{"jump_target_underflow", `[{"BEGIN":[0,0]},{"JMP":"end"},{"CONST":1},{"LABEL":"end"},"WRITE","END"]`, "stack exhausted"},
+		{"conflicting_join", `[{"BEGIN":[0,0]},"READ",{"JZ":"end"},{"CONST":1},{"LABEL":"end"},"END"]`, "conflicting stack depths"},
+		{"growing_loop", `[{"BEGIN":[0,0]},{"LABEL":"loop"},{"CONST":1},{"JMP":"loop"},"END"]`, "conflicting stack depths"},
+		{"exit_join", `[{"BEGIN":[0,0]},"READ",{"JZ":"end"},{"CONST":1},{"JMP":"end"},{"LABEL":"end"},"END"]`, "conflicting stack depths"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := NewStackMachine([]byte(tc.code))
@@ -31,8 +31,8 @@ func TestStackVerification(t *testing.T) {
 
 func TestVerifierAggregateUnderflow(t *testing.T) {
 	for _, code := range []string{
-		`["LENGTH"]`, `[{"CONST":1},"ELEM"]`, `[{"CONST":1},{"CONST":2},"SET"]`,
-		`[{"CONST":1},{"BINOP":"+"}]`, `[{"ARRAY":2147483647}]`, `[{"SEXP":["Huge",2147483647]}]`,
+		`[{"BEGIN":[0,0]},"LENGTH","END"]`, `[{"BEGIN":[0,0]},{"CONST":1},"ELEM","END"]`, `[{"BEGIN":[0,0]},{"CONST":1},{"CONST":2},"SET","END"]`,
+		`[{"BEGIN":[0,0]},{"CONST":1},{"BINOP":"+"},"END"]`, `[{"BEGIN":[0,0]},{"ARRAY":2147483647},"END"]`, `[{"BEGIN":[0,0]},{"SEXP":["Huge",2147483647]},"END"]`,
 	} {
 		if _, err := NewStackMachine([]byte(code)); !errors.Is(err, errStack) {
 			t.Fatalf("%s: %v", code, err)

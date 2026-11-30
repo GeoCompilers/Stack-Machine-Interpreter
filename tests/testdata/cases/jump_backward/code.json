@@ -1,19 +1,31 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 3
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "LABEL": "loop"
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   "WRITE",
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 1
@@ -22,10 +34,14 @@
     "BINOP": "-"
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "JZ": "end"
@@ -35,5 +51,6 @@
   },
   {
     "LABEL": "end"
-  }
+  },
+  "END"
 ]

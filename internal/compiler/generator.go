@@ -13,7 +13,6 @@ type generator struct {
 	functions    []pendingFunction
 	locals       int
 	maxLocals    int
-	strict       bool
 	returnLabel  string
 }
 

@@ -5,14 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"strconv"
+
+	"stack-machine-interpreter/internal/stackmachine"
 	"strings"
 	"testing"
 	"time"
@@ -20,13 +20,12 @@ import (
 
 type testCase struct {
 	Name       string          `json:"name"`
-	Source     string          `json:"source,omitempty"`
 	Program    json.RawMessage `json:"program,omitempty"`
 	RawProgram *string         `json:"raw_program,omitempty"`
 	Input      string          `json:"input"`
 	Output     string          `json:"output"`
 	Error      string          `json:"error,omitempty"`
-	Diagnostic string          `json:"-"`
+	Diagnostic string          `json:"diagnostic,omitempty"`
 }
 
 func fixturePath(tc testCase, name string) string {
@@ -121,14 +120,7 @@ func TestFixtures(t *testing.T) {
 				t.Errorf("%s: %v", tc.Name, err)
 			}
 		}
-		if tc.Output != "" {
-			for _, value := range strings.Split(tc.Output, ";") {
-				n, err := strconv.ParseInt(value, 10, 32)
-				if err != nil || strconv.FormatInt(n, 10) != value {
-					t.Errorf("%s: invalid expected output value %q", tc.Name, value)
-				}
-			}
-		}
+
 	}
 	entries, err := os.ReadDir(filepath.Join("testdata", "cases"))
 	if err != nil {
@@ -143,43 +135,8 @@ func TestFixtures(t *testing.T) {
 }
 
 func validateProgram(data []byte) error {
-	var instructions []json.RawMessage
-	if err := json.Unmarshal(data, &instructions); err != nil || instructions == nil {
-		return fmt.Errorf("successful case must contain an instruction array")
-	}
-	for index, instruction := range instructions {
-		var opcode string
-		if json.Unmarshal(instruction, &opcode) == nil && (opcode == "READ" || opcode == "WRITE") {
-			continue
-		}
-		var object map[string]json.RawMessage
-		if json.Unmarshal(instruction, &object) != nil || len(object) != 1 {
-			return fmt.Errorf("instruction %d: expected a single-key object or READ/WRITE", index)
-		}
-		for op, arg := range object {
-			if op == "CONST" {
-				var n int32
-				if string(arg) == "null" || json.Unmarshal(arg, &n) != nil {
-					return fmt.Errorf("instruction %d: invalid CONST", index)
-				}
-				continue
-			}
-			var value string
-			if json.Unmarshal(arg, &value) != nil || value == "" {
-				return fmt.Errorf("instruction %d: invalid operand", index)
-			}
-			switch op {
-			case "LD", "ST", "LABEL", "JMP", "JZ", "JNZ":
-			case "BINOP":
-				if !strings.Contains("|+|-|*|/|%|==|!=|<|<=|>|>=|&&|!!|", "|"+value+"|") {
-					return fmt.Errorf("instruction %d: invalid BINOP", index)
-				}
-			default:
-				return fmt.Errorf("instruction %d: unknown opcode %q", index, op)
-			}
-		}
-	}
-	return nil
+	_, err := stackmachine.NewStackMachine(data)
+	return err
 }
 
 func interpreter(t *testing.T) string {
@@ -193,9 +150,6 @@ func interpreter(t *testing.T) string {
 			t.Fatal(err)
 		}
 		return absolute
-	}
-	if _, err := os.Stat(filepath.Join("..", "cmd", "sm")); err != nil {
-		t.Fatal("Go interpreter is not implemented yet: add cmd/sm (CLI: -code FILE -input FILE, or two positional paths), or set SM_BIN to an executable. Use make test-cases / make test-fixtures to check fixtures independently.")
 	}
 	binary := filepath.Join(t.TempDir(), "sm")
 	if runtime.GOOS == "windows" {
@@ -213,19 +167,8 @@ func interpreter(t *testing.T) string {
 
 func TestInterpreter(t *testing.T) {
 	cases := loadCases(t)
-	data, err := os.ReadFile("testdata/verification_expectations.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var verificationErrors map[string]string
-	if err := json.Unmarshal(data, &verificationErrors); err != nil {
-		t.Fatal(err)
-	}
 	binary := interpreter(t)
 	for _, tc := range cases {
-		if diagnostic, ok := verificationErrors[tc.Name]; ok {
-			tc.Error, tc.Diagnostic = "invalid_program", diagnostic
-		}
 		t.Run(tc.Name, func(t *testing.T) {
 			for _, style := range []string{"flags", "positional"} {
 				t.Run(style, func(t *testing.T) { runCase(t, binary, tc, style) })
@@ -275,12 +218,8 @@ func runCase(t *testing.T, binary string, tc testCase, style string) {
 	if err != nil || stderr.Len() != 0 {
 		t.Fatalf("want success; err=%v stderr=%q stdout=%q", err, stderr.String(), stdout.String())
 	}
-	parts := strings.Split(strings.TrimSpace(stdout.String()), ";")
-	for i := range parts {
-		parts[i] = strings.TrimSpace(parts[i])
-	}
 	expected := strings.TrimSpace(string(readFixture(t, tc, "output.txt")))
-	if actual := strings.Join(parts, ";"); actual != expected {
+	if actual := strings.TrimSpace(stdout.String()); actual != expected {
 		t.Errorf("output: got %q, want %q", stdout.String(), expected)
 	}
 }

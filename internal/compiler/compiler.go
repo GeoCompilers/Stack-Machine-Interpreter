@@ -12,7 +12,7 @@ func Compile(programJSON []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	generator := generator{instructions: make([]any, 0), names: make(map[string]binding), globals: make(map[string]binding), strict: hasScopes(program)}
+	generator := generator{instructions: make([]any, 0), names: make(map[string]binding), globals: make(map[string]binding)}
 	generator.emit("BEGIN")
 	endLabel := generator.label("end")
 	var used bool
@@ -29,9 +29,6 @@ func Compile(programJSON []byte) ([]byte, error) {
 	}
 	generator.emit("END")
 	generator.instructions[0] = map[string]any{"BEGIN": []int{0, generator.maxLocals}}
-	if !generator.strict && generator.maxLocals == 0 && len(generator.functions) == 0 {
-		generator.instructions = generator.instructions[1 : len(generator.instructions)-1]
-	}
 	for i := 0; i < len(generator.functions); i++ {
 		if err := generator.compileFunction(generator.functions[i]); err != nil {
 			return nil, err

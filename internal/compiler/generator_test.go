@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"stack-machine-interpreter/internal/stackmachine"
 	"strings"
 	"testing"
 )
@@ -36,7 +37,7 @@ func TestGeneratorRejectsUnknownStatements(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			var generator generator
+			generator := generator{names: map[string]binding{"x": {location: stackmachine.Location{Kind: "Glob", Name: "x"}}}}
 			_, err := generator.compileStatement(test.node, "exit")
 			if err == nil || !strings.Contains(err.Error(), "internal compiler error") || !strings.Contains(err.Error(), test.want) {
 				t.Fatalf("expected internal error naming %q, got %v", test.want, err)
@@ -59,7 +60,7 @@ func TestGeneratorRejectsUnknownExpressions(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			var generator generator
+			generator := generator{names: map[string]binding{"x": {location: stackmachine.Location{Kind: "Glob", Name: "x"}}}}
 			err := generator.compileExpression(test.node)
 			if err == nil || !strings.Contains(err.Error(), "internal compiler error: unsupported expression "+test.want) {
 				t.Fatalf("expected internal error naming %q, got %v", test.want, err)
@@ -94,7 +95,7 @@ func TestGeneratorReportsExitLabelUsage(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			var generator generator
+			generator := generator{names: map[string]binding{"x": {location: stackmachine.Location{Kind: "Glob", Name: "x"}}}}
 			used, err := generator.compileStatement(test.node, "exit")
 			if err != nil {
 				t.Fatal(err)

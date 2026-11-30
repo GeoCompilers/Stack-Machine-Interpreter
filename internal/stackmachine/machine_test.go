@@ -11,12 +11,19 @@ import (
 
 func TestInvalidPrograms(t *testing.T) {
 	programs := []string{
-		`[{"LD":""}]`, `[{"ST":""}]`, `[{"LABEL":""}]`,
-		`[{"JMP":""}]`, `[{"JZ":""}]`, `[{"JNZ":""}]`,
-		`[{"CONST":null}]`, `[{"LD":null}]`, `[{"CONST":1,"CONST":2}]`,
-		`[{"LABEL":"same"},{"LABEL":"same"}]`,
-		`[{"CONST":1},{"JZ":"missing"}]`,
-		`[{"JMP":"end"},"INVALID",{"LABEL":"end"}]`,
+		`[]`,
+		`["READ","WRITE"]`,
+		`[{"BEGIN":[0,0]},{"LD":"x"},"WRITE","END"]`,
+		`[{"BEGIN":[0,0]},{"CONST":1},{"ST":"x"},"END"]`,
+		`[{"BEGIN":[0,0]},"SCOPE","END"]`,
+		`[{"BEGIN":[0,0]},"ENTER","END"]`,
+		`[{"BEGIN":[0,0]},"LEAVE","END"]`,
+		`[{"BEGIN":[0,0]},{"LD":{"Glob":""}},"END"]`, `[{"BEGIN":[0,0]},{"ST":{"Glob":""}},"END"]`, `[{"BEGIN":[0,0]},{"LABEL":""},"END"]`,
+		`[{"BEGIN":[0,0]},{"JMP":""},"END"]`, `[{"BEGIN":[0,0]},{"JZ":""},"END"]`, `[{"BEGIN":[0,0]},{"JNZ":""},"END"]`,
+		`[{"BEGIN":[0,0]},{"CONST":null},"END"]`, `[{"BEGIN":[0,0]},{"LD":null},"END"]`, `[{"BEGIN":[0,0]},{"CONST":1,"CONST":2},"END"]`,
+		`[{"BEGIN":[0,0]},{"LABEL":"same"},{"LABEL":"same"},"END"]`,
+		`[{"BEGIN":[0,0]},{"CONST":1},{"JZ":"missing"},"END"]`,
+		`[{"BEGIN":[0,0]},{"JMP":"end"},"INVALID",{"LABEL":"end"},"END"]`,
 	}
 	for _, program := range programs {
 		t.Run(program, func(t *testing.T) {
@@ -28,7 +35,7 @@ func TestInvalidPrograms(t *testing.T) {
 }
 
 func TestRepeatedRun(t *testing.T) {
-	machine := newMachine(t, `["READ",{"ST":"x"},{"LD":"x"},"WRITE"]`)
+	machine := newMachine(t, `[{"BEGIN":[0,0]},"READ",{"ST":{"Glob":"x"}},{"LD":{"Glob":"x"}},"WRITE","END"]`)
 	for _, value := range []int32{7, -3} {
 		var stdout bytes.Buffer
 		if err := machine.Run(strings.NewReader(strconv.Itoa(int(value))), &stdout); err != nil {
@@ -51,9 +58,9 @@ func TestRunClearsState(t *testing.T) {
 		firstError  bool
 		secondError string
 	}{
-		{"stack", `["READ",{"JZ":"reuse"},{"CONST":9},{"JMP":"end"},{"LABEL":"reuse"},"WRITE",{"LABEL":"end"}]`, false, "ERROR: stack exhausted"},
-		{"memory", `["READ",{"JZ":"reuse"},{"CONST":9},{"ST":"x"},{"JMP":"end"},{"LABEL":"reuse"},{"LD":"x"},"WRITE",{"LABEL":"end"}]`, false, "is undefined"},
-		{"after_failure", `["READ",{"JZ":"reuse"},{"CONST":9},{"ST":"x"},"READ",{"LABEL":"reuse"},{"LD":"x"},"WRITE"]`, true, "is undefined"},
+		{"stack", `[{"BEGIN":[0,0]},"READ",{"JZ":"reuse"},{"CONST":9},{"JMP":"end"},{"LABEL":"reuse"},"WRITE",{"LABEL":"end"},"END"]`, false, "ERROR: stack exhausted"},
+		{"memory", `[{"BEGIN":[0,0]},"READ",{"JZ":"reuse"},{"CONST":9},{"ST":{"Glob":"x"}},{"JMP":"end"},{"LABEL":"reuse"},{"LD":{"Glob":"x"}},"WRITE",{"LABEL":"end"},"END"]`, false, "is undefined"},
+		{"after_failure", `[{"BEGIN":[0,0]},"READ",{"JZ":"reuse"},{"CONST":9},{"ST":{"Glob":"x"}},"READ",{"LABEL":"reuse"},{"LD":{"Glob":"x"}},"WRITE","END"]`, true, "is undefined"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -92,7 +99,7 @@ func TestOutputWriterFailure(t *testing.T) {
 		{"short_write", failingWriter{}, io.ErrShortWrite},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			machine := newMachine(t, `[{"CONST":1},"WRITE"]`)
+			machine := newMachine(t, `[{"BEGIN":[0,0]},{"CONST":1},"WRITE","END"]`)
 			err := machine.Run(strings.NewReader(""), tc.writer)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err=%v", err)
@@ -103,7 +110,7 @@ func TestOutputWriterFailure(t *testing.T) {
 
 func TestInputReaderFailure(t *testing.T) {
 	failure := errors.New("input unavailable")
-	machine := newMachine(t, `[]`)
+	machine := newMachine(t, `[{"BEGIN":[0,0]},"END"]`)
 	err := machine.Run(failingReader{failure}, io.Discard)
 	if !errors.Is(err, failure) {
 		t.Fatalf("expected input error, got %v", err)

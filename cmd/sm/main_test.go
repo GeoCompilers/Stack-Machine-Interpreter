@@ -39,7 +39,7 @@ func TestInvalidArguments(t *testing.T) {
 
 func TestMissingFiles(t *testing.T) {
 	dir := t.TempDir()
-	program := writeFile(t, dir, "code.json", `[]`)
+	program := writeFile(t, dir, "code.json", `[{"BEGIN":[0,0]},"END"]`)
 	missing := filepath.Join(dir, "missing")
 	for _, args := range [][]string{{missing, missing}, {program, missing}} {
 		var stdout, stderr bytes.Buffer
@@ -51,7 +51,7 @@ func TestMissingFiles(t *testing.T) {
 
 func TestDiagnosticPrintedOnce(t *testing.T) {
 	dir := t.TempDir()
-	program := writeFile(t, dir, "code.json", `["WRITE"]`)
+	program := writeFile(t, dir, "code.json", `[{"BEGIN":[0,0]},"WRITE","END"]`)
 	input := writeFile(t, dir, "input.txt", "")
 	var stdout, stderr bytes.Buffer
 	if code := run([]string{program, input}, &stdout, &stderr); code != 1 {
@@ -64,7 +64,7 @@ func TestDiagnosticPrintedOnce(t *testing.T) {
 
 func TestInputWhitespaceAndExtraValues(t *testing.T) {
 	dir := t.TempDir()
-	program := writeFile(t, dir, "code.json", `["READ","WRITE"]`)
+	program := writeFile(t, dir, "code.json", `[{"BEGIN":[0,0]},"READ","WRITE","END"]`)
 	input := writeFile(t, dir, "input.txt", " \r\n -3, 0,\n 2147483647 \t")
 	var stdout, stderr bytes.Buffer
 	if code := run([]string{program, input}, &stdout, &stderr); code != 0 || stdout.String() != "-3" || stderr.Len() != 0 {
@@ -83,10 +83,10 @@ func writeFile(t *testing.T, dir, name, data string) string {
 
 func TestAggregateCLI(t *testing.T) {
 	dir := t.TempDir()
-	program := writeFile(t, dir, "code.json", `["READ",{"ST":"a"},{"LD":"a"},"WRITE",{"LD":"a"},{"CONST":1},{"CONST":90},"SET",{"LD":"a"},"LENGTH","WRITE"]`)
+	program := writeFile(t, dir, "code.json", `[{"BEGIN":[0,0]},"READ",{"ST":{"Glob":"a"}},{"LD":{"Glob":"a"}},"WRITE",{"LD":{"Glob":"a"}},{"CONST":1},{"CONST":90},"SET",{"LD":{"Glob":"a"}},"LENGTH","WRITE","END"]`)
 	input := writeFile(t, dir, "input.txt", `"abc"`)
 	var stdout, stderr bytes.Buffer
-	if status := run([]string{"-code", program, "-input", input}, &stdout, &stderr); status != 0 || stdout.String() != "aZc; 3" || stderr.Len() != 0 {
+	if status := run([]string{"-code", program, "-input", input}, &stdout, &stderr); status != 0 || stdout.String() != `"aZc", 3` || stderr.Len() != 0 {
 		t.Fatalf("status=%d stdout=%q stderr=%q", status, stdout.String(), stderr.String())
 	}
 	input = writeFile(t, dir, "bad-input.txt", "1,")
@@ -95,7 +95,7 @@ func TestAggregateCLI(t *testing.T) {
 	if status := run([]string{program, input}, &stdout, &stderr); status != 1 || stdout.Len() != 0 || !strings.HasPrefix(stderr.String(), "Input error:") || strings.Count(stderr.String(), "\n") != 1 {
 		t.Fatalf("status=%d stdout=%q stderr=%q", status, stdout.String(), stderr.String())
 	}
-	program = writeFile(t, dir, "bad-program.json", `[{"CONST":7},"WRITE",{"STRING":"x"},{"CONST":1},"ELEM"]`)
+	program = writeFile(t, dir, "bad-program.json", `[{"BEGIN":[0,0]},{"CONST":7},"WRITE",{"STRING":"x"},{"CONST":1},"ELEM","DROP","END"]`)
 	input = writeFile(t, dir, "empty-input.txt", "")
 	stdout.Reset()
 	stderr.Reset()

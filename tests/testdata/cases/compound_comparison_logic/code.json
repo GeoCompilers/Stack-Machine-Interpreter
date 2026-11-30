@@ -1,12 +1,22 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 2
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 3
@@ -15,14 +25,20 @@
     "BINOP": "<="
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   "WRITE",
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 5
@@ -31,14 +47,20 @@
     "BINOP": "&&"
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   "WRITE",
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 0
@@ -47,10 +69,15 @@
     "BINOP": "!!"
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

@@ -1,15 +1,25 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 0
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "LABEL": "L_while_cody_2"
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 1
@@ -18,10 +28,14 @@
     "BINOP": "+"
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   "WRITE",
   {
@@ -32,5 +46,6 @@
   },
   {
     "JNZ": "L_while_cody_2"
-  }
+  },
+  "END"
 ]

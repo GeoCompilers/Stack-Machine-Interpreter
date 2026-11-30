@@ -1,13 +1,23 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 0
   },
   {
-    "ST": "sum"
+    "ST": {
+      "Glob": "sum"
+    }
   },
   "READ",
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "JMP": "L_while_cond_5"
@@ -16,26 +26,36 @@
     "LABEL": "L_while_cody_4"
   },
   {
-    "LD": "sum"
+    "LD": {
+      "Glob": "sum"
+    }
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "BINOP": "+"
   },
   {
-    "ST": "sum"
+    "ST": {
+      "Glob": "sum"
+    }
   },
   "READ",
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   {
     "LABEL": "L_while_cond_5"
   },
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
   {
     "CONST": 0
@@ -47,7 +67,10 @@
     "JNZ": "L_while_cody_4"
   },
   {
-    "LD": "sum"
+    "LD": {
+      "Glob": "sum"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

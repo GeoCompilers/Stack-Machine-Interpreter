@@ -1,16 +1,27 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 9
   },
   {
     "CONST": 3
   },
   {
-    "ST": "x"
+    "ST": {
+      "Glob": "x"
+    }
   },
   "WRITE",
   {
-    "LD": "x"
+    "LD": {
+      "Glob": "x"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

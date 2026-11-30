@@ -16,7 +16,7 @@ function fixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'reference workflow '));
   t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
   const env = {...process.env, SOURCE: '', AST: '', CODE: '', INPUT: '', OUTPUT: '',
-    REFERENCE: 'web', FORMAT: 'json', INTERPRETER: path.join(root, 'interpreter.exe'),
+    FORMAT: 'json', INTERPRETER: path.join(root, 'interpreter.exe'),
     COMPILER: path.join(root, 'compiler.exe'), STACK_MACHINE: path.join(root, 'main.exe')};
   function file(name, data) { const filename = path.join(directory, name); fs.writeFileSync(filename, data); return filename; }
   env.SOURCE = file('source with spaces.l0', 'valid source');
@@ -33,8 +33,7 @@ function fixture(t) {
   `; }
   env.REFERENCE_JS = file('interpreter reference.js', fakeBundle(interpreterEcho));
   return {directory, env, file,
-    forMode(mode, ast, names = []) {
-      if (mode !== 'run') return ast;
+    declared(ast, names = []) {
       return file('declared '+path.basename(ast), JSON.stringify(declare(names, JSON.parse(fs.readFileSync(ast, 'utf8')))));
     },
     invoke(mode, overrides = {}) {
@@ -85,7 +84,7 @@ test('source run uses generated AST and supports stdout and output file', t => {
 test('existing AST does not require any reference or source', t => {
   const f = fixture(t);
   const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
-  const result = f.invoke('run', {SOURCE: '', AST: ast, REFERENCE: 'unused', REFERENCE_JS: '/missing', DOCKER: '/missing'});
+  const result = f.invoke('run', {SOURCE: '', AST: ast, REFERENCE_JS: '/missing', });
   success(result);
   assert.equal(result.stdout, '[1, "hello", []]');
 });
@@ -104,11 +103,11 @@ test('a failed reference or interpreter preserves the result file', t => {
   assert.equal(fs.readFileSync(target, 'utf8'), 'preserved');
 });
 
-test('invalid arguments, missing files and unknown backend are rejected', t => {
+test('invalid arguments and missing files are rejected', t => {
   const f = fixture(t);
   for (const [mode, env] of [
     ['ast', {SOURCE: ''}], ['ast', {AST: f.env.SOURCE}],
-    ['ast', {REFERENCE: 'unknown'}], ['ast', {SOURCE: '/missing'}],
+    ['ast', {SOURCE: '/missing'}],
     ['run', {SOURCE: '', AST: ''}], ['run', {AST: 'also-provided'}],
     ['run', {INPUT: ''}], ['run', {INPUT: '/missing'}],
     ['run', {SOURCE: '', AST: '/missing'}], ['unknown', {}],
@@ -117,55 +116,6 @@ test('invalid arguments, missing files and unknown backend are rejected', t => {
     assert.notEqual(result.status, 0);
     assert.notEqual(result.stderr, '');
   }
-});
-
-test('docker: source travels through stdin and errors with status 0 are rejected', t => {
-  const f = fixture(t);
-  const record = path.join(f.directory, 'docker call.json');
-  const docker = f.file('fake docker', `#!/usr/bin/env node
-    const fs = require('node:fs');
-    if (process.argv[2] === 'image') process.exit(0);
-    fs.writeFileSync(process.env.RECORD, JSON.stringify({args:process.argv.slice(2),source:fs.readFileSync(0,'utf8')}));
-    process.stdout.write(process.env.REPLY);
-    process.stderr.write(process.env.DIAGNOSTIC || '');
-  `);
-  fs.chmodSync(docker, 0o700);
-  const target = path.join(f.directory, 'docker ast.json');
-  const env = {REFERENCE: 'docker', DOCKER: docker, RECORD: record, REPLY: JSON.stringify(echo), AST: target,
-    REFERENCE_IMAGE: 'example@sha256:pinned', REFERENCE_PLATFORM: 'linux/amd64'};
-  const source = '{write("a b");}\n-- literal $HOME `command`';
-  fs.writeFileSync(f.env.SOURCE, source);
-  success(f.invoke('ast', env));
-  const call = JSON.parse(fs.readFileSync(record, 'utf8'));
-  assert.equal(call.source, source);
-  assert.deepEqual(call.args, ['run', '--rm', '--pull=never', '-i', '--platform', 'linux/amd64', 'example@sha256:pinned', './L0', '.', '-input', '0']);
-  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), echo);
-  const before = fs.readFileSync(target, 'utf8');
-  let result = f.invoke('ast', {...env, DIAGNOSTIC: 'ERROR: syntax error'});
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /syntax error/);
-  assert.equal(fs.readFileSync(target, 'utf8'), before);
-  result = f.invoke('ast', {...env, REPLY: ''});
-  assert.notEqual(result.status, 0);
-  assert.equal(fs.readFileSync(target, 'utf8'), before);
-});
-
-test('docker image is pulled separately before AST capture when missing', t => {
-  const f = fixture(t);
-  const docker = f.file('fake docker', `#!/usr/bin/env node
-    const fs = require('node:fs');
-    fs.appendFileSync(process.env.RECORD, process.argv[2]+'\\n');
-    if (process.argv[2] === 'image') process.exit(1);
-    if (process.argv[2] === 'pull') {console.error('download progress');process.exit(0);}
-    process.stdout.write(process.env.REPLY);
-  `);
-  fs.chmodSync(docker, 0o700);
-  const record = f.file('docker log', '');
-  const target = path.join(f.directory, 'ast.json');
-  const result = f.invoke('ast', {REFERENCE: 'docker', DOCKER: docker, RECORD: record, REPLY: '"skip"', AST: target});
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), 'skip');
-  assert.equal(fs.readFileSync(record, 'utf8'), 'image\npull\nrun\n');
 });
 
 test('make commands transport filenames containing shell metacharacters safely', t => {
@@ -190,11 +140,10 @@ test('make run writes only program results to stdout', t => {
 
 test('web reference is the default in the wrapper and Make', t => {
   const f = fixture(t);
-  const result = f.invoke('run', {REFERENCE: '', DOCKER: '/missing'});
+  const result = f.invoke('run');
   success(result);
   assert.equal(result.stdout, '[1, "hello", []]');
-  const env = {...f.env, DOCKER: '/missing'};
-  delete env.REFERENCE;
+  const env = {...f.env};
   const make = spawnSync('make', ['--no-print-directory', 'run', `SOURCE=${f.env.SOURCE}`, `INPUT=${f.env.INPUT}`], {
     cwd: root, env, encoding: 'utf8', timeout: 15000,
   });
@@ -222,7 +171,7 @@ test('a fresh checkout downloads the pinned bundle and ignores the old cache', t
   const target = f.file('existing AST.json', 'preserved');
   for (const mode of ['ast', 'run', 'compile', 'run-sm', 'reference-js']) {
     const result = spawnSync(process.execPath, [path.join(project, 'scripts/reference-ast.cjs'), mode], {
-      env: {...f.env, REFERENCE: '', REFERENCE_JS: '', AST: mode === 'ast' ? target : '', DOCKER: '/missing', RECORD: record, PATH: bin + path.delimiter + process.env.PATH},
+      env: {...f.env, REFERENCE_JS: '', AST: mode === 'ast' ? target : '', RECORD: record, PATH: bin + path.delimiter + process.env.PATH},
       encoding: 'utf8', timeout: 15000,
     });
     assert.equal(result.status, 1);
@@ -233,16 +182,15 @@ test('a fresh checkout downloads the pinned bundle and ignores the old cache', t
     assert.equal(args.at(-1), `https://raw.githubusercontent.com/dboulytchev/dboulytchev.github.io/${commit}/L0.js`);
     assert.equal(fs.readFileSync(target, 'utf8'), 'preserved');
     assert.equal(fs.existsSync(path.join(project, '.cache/L0-functions.js')), false);
-    assert.equal(fs.existsSync(path.join(project, '.cache/L0-switch-sm.js')), false);
-  }
+    }
 });
 
 test('compile accepts an existing AST without a reference and saves SM instructions', t => {
   const f = fixture(t);
-  const ast = f.file('provided.json', JSON.stringify(echo));
+  const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
   const target = path.join(f.directory, 'code "quoted" $name.json');
-  success(f.invoke('compile', {SOURCE: '', AST: ast, CODE: target, REFERENCE: 'unused'}));
-  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), ['READ', {ST: 'x'}, {LD: 'x'}, 'WRITE']);
+  success(f.invoke('compile', {SOURCE: '', AST: ast, CODE: target, }));
+  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), [{BEGIN:[0,0]},{CONST:0},{ST:{Glob:'x'}},'READ',{ST:{Glob:'x'}},{LD:{Glob:'x'}},'WRITE','END']);
 });
 
 test('compiler accepts scopes from the current source parser', t => {
@@ -272,14 +220,14 @@ test('static function errors preserve an existing compiled file', t => {
 
 test('text compilation shows stack levels and optionally saves a listing', t => {
   const f = fixture(t);
-  const ast = f.file('provided.json', JSON.stringify(echo));
-  for (const source of [{SOURCE: '', AST: ast, REFERENCE: 'unused'}]) {
+  const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
+  for (const source of [{SOURCE: '', AST: ast, }]) {
     const env = {...source, FORMAT: 'text', CODE: ''};
     const result = f.invoke('compile', env);
     success(result);
     assert(result.stdout.includes('READ                            --   1'));
-    assert(result.stdout.includes('ST x                            --   0'));
-    assert(result.stdout.includes('LD x                            --   1'));
+    assert(result.stdout.includes('ST Glob("x")                    --   0'));
+    assert(result.stdout.includes('LD Glob("x")                    --   1'));
     assert(result.stdout.includes('WRITE                           --   0'));
     const target = f.file('listing.txt', 'preserved');
     const saved = f.invoke('compile', {...env, CODE: target});
@@ -300,19 +248,19 @@ test('text compilation shows stack levels and optionally saves a listing', t => 
 
 test('text listing preference does not affect SM execution output', t => {
   const f = fixture(t);
-  const ast = f.file('provided.json', JSON.stringify(echo));
-  const result = f.invoke('run-sm', {SOURCE: '', AST: ast, FORMAT: 'text', REFERENCE: 'unused'});
+  const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
+  const result = f.invoke('run-sm', {SOURCE: '', AST: ast, FORMAT: 'text', });
   success(result);
   assert.equal(result.stdout, '[1, "hello", []]');
 });
 
 test('both routes execute their AST version without a reference', t => {
   const f = fixture(t);
-  const ast = f.file('provided.json', JSON.stringify(echo));
+  const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
   fs.writeFileSync(f.env.INPUT, '42');
-  const env = {SOURCE: '', AST: ast, REFERENCE: 'unused'};
+  const env = {SOURCE: '', AST: ast, };
   for (const mode of ['run', 'run-sm']) {
-    const result = f.invoke(mode, {...env, AST: f.forMode(mode, ast, ['x'])});
+    const result = f.invoke(mode, {...env, AST: f.declared(ast, ['x'])});
     success(result);
     assert.equal(result.stdout, '42');
   }
@@ -325,7 +273,7 @@ test('both routes execute their AST version without a reference', t => {
 
 test('both routes accept strings, quotes, unicode and mixed arrays from input', t => {
   const f = fixture(t);
-  const ast = f.file('provided.json', JSON.stringify(echo));
+  const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
   for (const [input, expected] of [
     ['[1,"hello",[]]', '[1, "hello", []]'],
     ['" a,b "', '" a,b "'], ['"a""b"', '"a"b"'], ['"я🙂"', '"я🙂"'], ['[]', '[]'],
@@ -333,7 +281,7 @@ test('both routes accept strings, quotes, unicode and mixed arrays from input', 
   ]) {
     fs.writeFileSync(f.env.INPUT, input);
     for (const mode of ['run', 'run-sm']) {
-      const result = f.invoke(mode, {SOURCE: '', AST: f.forMode(mode, ast, ['x']), REFERENCE: 'unused'});
+      const result = f.invoke(mode, {SOURCE: '', AST: f.declared(ast, ['x']), });
       success(result);
       assert.equal(result.stdout, expected);
     }
@@ -349,7 +297,7 @@ test('switch runs through both routes and compiles to SM instructions', t => {
       {bind: {name: 'y', pattern: {wildcard: []}}},
     ]}, branch: {write: {binop: '+', left: {var: 'x'}, right: {var: 'y'}}}}],
   }}));
-  const env = {SOURCE: '', AST: ast, REFERENCE: 'unused'};
+  const env = {SOURCE: '', AST: ast, };
   for (const mode of ['run', 'run-sm']) {
     const result = f.invoke(mode, env);
     success(result);
@@ -373,7 +321,7 @@ test('invalid switch preserves existing compiler and result files', t => {
   const ast = f.file('invalid-switch.json', JSON.stringify({switch: {scrutinee: {const: 1}, branches: []}}));
   const target = f.file('existing.txt', 'preserved');
   for (const mode of ['compile', 'run-sm']) {
-    const env = {SOURCE: '', AST: ast, REFERENCE: 'unused'};
+    const env = {SOURCE: '', AST: ast, };
     const failure = f.invoke(mode, {...env, CODE: target, OUTPUT: target});
     assert.equal(failure.status, 1);
     assert.equal(failure.stdout, '');
@@ -405,7 +353,7 @@ test('both routes concatenate a value read from input', t => {
     left: {read: 'x'}, right: {write: {binop: '+', left: {string: 'value='}, right: {var: 'x'}}},
   }}));
   for (const mode of ['run', 'run-sm']) {
-    const result = f.invoke(mode, {SOURCE: '', AST: f.forMode(mode, ast, ['x'])});
+    const result = f.invoke(mode, {SOURCE: '', AST: f.declared(ast, ['x'])});
     success(result);
     assert.equal(result.stdout, '"value=22"');
   }
@@ -423,7 +371,7 @@ test('failed cyclic output preserves an existing output file in both routes', t 
   }}));
   const target = f.file('result.txt', 'preserved');
   for (const mode of ['run', 'run-sm']) {
-    const result = f.invoke(mode, {SOURCE: '', AST: f.forMode(mode, ast, ['a']), OUTPUT: target});
+    const result = f.invoke(mode, {SOURCE: '', AST: f.declared(ast, ['a']), OUTPUT: target});
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, 'ERROR: cyclic array\n');
@@ -451,36 +399,36 @@ test('reference and compiler failures preserve existing SM code and output', t =
 test('SM runtime errors discard partial output and preserve existing result', t => {
   const f = fixture(t);
   fs.writeFileSync(f.env.INPUT, '');
-  const ast = f.file('failure.json', '{"seq":{"left":{"write":{"const":7}},"right":{"write":{"var":"missing"}}}}');
+  const ast = f.file('failure.json', '{"seq":{"left":{"write":{"const":7}},"right":{"write":{"binop":"/","left":{"const":1},"right":{"const":0}}}}}');
   const target = f.file('result.txt', 'preserved');
   const result = f.invoke('run-sm', {SOURCE: '', AST: ast, OUTPUT: target});
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
-  assert.match(result.stderr, /is undefined/);
+  assert.equal(result.stderr, 'Division_by_zero\n');
   assert.equal(fs.readFileSync(target, 'utf8'), 'preserved');
 });
 
 test('compile rejects overwriting its input AST', t => {
   const f = fixture(t);
-  const ast = f.file('provided.json', JSON.stringify(echo));
+  const ast = f.file('provided.json', JSON.stringify(interpreterEcho));
   const result = f.invoke('compile', {SOURCE: '', AST: ast, CODE: ast});
   assert.equal(result.status, 1);
-  assert.deepEqual(JSON.parse(fs.readFileSync(ast, 'utf8')), echo);
+  assert.deepEqual(JSON.parse(fs.readFileSync(ast, 'utf8')), interpreterEcho);
 });
 
 test('make compile and run-sm support AST paths with spaces and dollar signs', t => {
   const f = fixture(t);
   fs.writeFileSync(f.env.INPUT, '42');
-  const ast = f.file('AST "quoted" $name.json', JSON.stringify(echo));
+  const ast = f.file('AST "quoted" $name.json', JSON.stringify(interpreterEcho));
   const target = path.join(f.directory, 'code "quoted" $name.json');
   let result = spawnSync('make', ['--no-print-directory', 'compile', `SOURCE=`, `AST=${ast}`, `CODE=${target}`], {
-    cwd: root, env: {...f.env, REFERENCE: 'unused'}, encoding: 'utf8', timeout: 15000,
+    cwd: root, env: {...f.env}, encoding: 'utf8', timeout: 15000,
   });
   success(result);
   assert.equal(result.stdout, '');
-  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), ['READ', {ST: 'x'}, {LD: 'x'}, 'WRITE']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(target, 'utf8')), [{BEGIN:[0,0]},{CONST:0},{ST:{Glob:'x'}},'READ',{ST:{Glob:'x'}},{LD:{Glob:'x'}},'WRITE','END']);
   result = spawnSync('make', ['--no-print-directory', 'run-sm', 'SOURCE=', `AST=${ast}`, `INPUT=${f.env.INPUT}`], {
-    cwd: root, env: {...f.env, REFERENCE: 'unused'}, encoding: 'utf8', timeout: 15000,
+    cwd: root, env: {...f.env}, encoding: 'utf8', timeout: 15000,
   });
   success(result);
   assert.equal(result.stdout, '42');

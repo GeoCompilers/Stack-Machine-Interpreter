@@ -76,7 +76,7 @@ func parseInstruction(data []byte) (instruction, error) {
 	}
 	if opcode, ok := token.(string); ok {
 		switch opcode {
-		case "END", "READ", "WRITE", "LENGTH", "ELEM", "SET", "DUP", "DROP", "SCOPE", "ENTER", "LEAVE", "MF":
+		case "END", "READ", "WRITE", "LENGTH", "ELEM", "SET", "DUP", "DROP", "MF":
 		default:
 			return instruction{}, fmt.Errorf("unknown instruction %q", opcode)
 		}
@@ -115,7 +115,7 @@ func parseOperand(opcode string, data []byte) (instruction, error) {
 		}
 		return inst, nil
 	}
-	if (opcode == "LD" || opcode == "ST") && len(bytes.TrimSpace(data)) > 0 && bytes.TrimSpace(data)[0] == '{' {
+	if opcode == "LD" || opcode == "ST" {
 		var err error
 		inst.location, err = parseLocation(data)
 		return inst, err
@@ -174,7 +174,7 @@ func parseOperand(opcode string, data []byte) (instruction, error) {
 		return inst, nil
 	}
 	switch opcode {
-	case "CALL", "LD", "ST", "LABEL", "JMP", "JZ", "JNZ", "BINOP":
+	case "CALL", "LABEL", "JMP", "JZ", "JNZ", "BINOP":
 	default:
 		return instruction{}, fmt.Errorf("unknown instruction %q", opcode)
 	}

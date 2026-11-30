@@ -1,12 +1,23 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 3
   },
   {
-    "ST": "aB_2"
+    "ST": {
+      "Glob": "aB_2"
+    }
   },
   {
-    "LD": "aB_2"
+    "LD": {
+      "Glob": "aB_2"
+    }
   },
-  "WRITE"
+  "WRITE",
+  "END"
 ]

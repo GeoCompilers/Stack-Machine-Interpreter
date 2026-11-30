@@ -1,12 +1,20 @@
 [
   {
+    "BEGIN": [
+      0,
+      0
+    ]
+  },
+  {
     "CONST": 0
   },
   {
     "JZ": "L_else_1"
   },
   {
-    "LD": "missing"
+    "LD": {
+      "Glob": "missing"
+    }
   },
   "WRITE",
   {
@@ -21,5 +29,6 @@
   "WRITE",
   {
     "LABEL": "L_end_0"
-  }
+  },
+  "END"
 ]

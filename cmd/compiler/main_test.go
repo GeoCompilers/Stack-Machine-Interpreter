@@ -26,7 +26,7 @@ func call(args ...string) (int, string, string) {
 }
 
 func TestCLICompilesASTToExecutableInstructions(t *testing.T) {
-	ast := fixture(t, "program.json", `{"seq":{"left":{"read":"x"},"right":{"write":{"binop":"-","left":{"var":"x"},"right":{"const":2}}}}}`)
+	ast := fixture(t, "program.json", `{"scope":{"decls":[{"name":"x","spec":"var"}],"body":{"seq":{"left":{"read":"x"},"right":{"write":{"binop":"-","left":{"var":"x"},"right":{"const":2}}}}}}}`)
 	status, out, diagnostic := call("-code", ast)
 	if status != 0 || diagnostic != "" {
 		t.Fatalf("status=%d stderr=%q", status, diagnostic)

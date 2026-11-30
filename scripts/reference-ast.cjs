@@ -7,10 +7,6 @@ const {loadBundle, saveFile, reference} = require('./reference-bundle.cjs');
 const {ensureStack, runReference} = require('./reference-runner.cjs');
 
 const root = path.resolve(__dirname, '..');
-const image = process.env.REFERENCE_IMAGE || 'dboulytchev/pl-platforms@sha256:14acc7b02e71c0a9c69e4bfe9a0aed57e8e2e7e3c0bc6b75131cd489fd66e1dd';
-const platform = process.env.REFERENCE_PLATFORM || 'linux/amd64';
-const backend = process.env.REFERENCE || 'web';
-const docker = process.env.DOCKER || 'docker';
 const defaultReference = path.join(root, '.cache', reference.filename);
 
 function required(name) {
@@ -33,20 +29,6 @@ function execute(command, args, options = {}) {
   return result;
 }
 
-function fromDocker(source) {
-  const inspect = spawnSync(docker, ['image', 'inspect', image], {encoding: 'utf8'});
-  if (inspect.error) throw inspect.error;
-  if (inspect.status !== 0) {
-    execute(docker, ['pull', '--platform', platform, image], {stdio: ['ignore', 2, 2]});
-  }
-  const result = execute(docker, [
-    'run', '--rm', '--pull=never', '-i', '--platform', platform,
-    image, './L0', '.', '-input', '0',
-  ], {input: source});
-  if (result.stderr.trim()) throw new Error(result.stderr.trim());
-  return result.stdout;
-}
-
 function webBundle(refresh = false) {
   const filename = process.env.REFERENCE_JS || defaultReference;
   if (!refresh && path.resolve(filename) !== defaultReference) return fs.readFileSync(filename, 'utf8');
@@ -64,10 +46,7 @@ function fromWeb(source) {
 
 function generate(sourcePath) {
   const source = fs.readFileSync(sourcePath, 'utf8');
-  let raw;
-  if (backend === 'docker') raw = fromDocker(source);
-  else if (backend === 'web') raw = fromWeb(source);
-  else throw new Error('REFERENCE must be docker or web');
+  const raw = fromWeb(source);
   let ast;
   try { ast = JSON.parse(raw); }
   catch { throw new Error('Reference did not return valid JSON AST'); }
@@ -134,7 +113,7 @@ function main() {
 }
 
 try {
-  if (backend === 'web') ensureStack();
+  ensureStack();
   main();
 } catch (error) {
   if (!error.reported) console.error(error.message || String(error));
