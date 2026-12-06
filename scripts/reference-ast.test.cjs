@@ -16,7 +16,7 @@ function fixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'reference workflow '));
   t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
   const env = {...process.env, SOURCE: '', AST: '', CODE: '', INPUT: '', OUTPUT: '',
-    FORMAT: 'json', INTERPRETER: path.join(root, 'interpreter.exe'),
+    FORMAT: 'json', SHOW_SM: '0', SM_CODE: path.join(directory, 'code.l0'), INTERPRETER: path.join(root, 'interpreter.exe'),
     COMPILER: path.join(root, 'compiler.exe'), STACK_MACHINE: path.join(root, 'main.exe')};
   function file(name, data) { const filename = path.join(directory, name); fs.writeFileSync(filename, data); return filename; }
   env.SOURCE = file('source with spaces.l0', 'valid source');
@@ -244,6 +244,23 @@ test('text compilation shows stack levels and optionally saves a listing', t => 
   });
   success(result);
   assert(result.stdout.includes('WRITE                           --   0'));
+});
+
+test('ARM64 compilation saves the SM listing alongside assembly', t => {
+  const f = fixture(t);
+  const ast = f.file('program.json', JSON.stringify(declare(['x'], 'skip')));
+  const asm = path.join(f.directory, 'program.s');
+  const options = {SOURCE: '', AST: ast, FORMAT: 'arm64', CODE: asm};
+  const result = f.invoke('compile', options);
+  success(result);
+  assert.equal(result.stdout, '');
+  assert.match(fs.readFileSync(asm, 'utf8'), /_main:/);
+  const listing = fs.readFileSync(f.env.SM_CODE, 'utf8');
+  assert.match(listing, /ST Glob\("x"\)/);
+  assert.equal(f.invoke('compile', {...options, SHOW_SM: '1'}).stdout, listing);
+  const conflict = f.invoke('compile', {...options, SM_CODE: asm});
+  assert.notEqual(conflict.status, 0);
+  assert.match(fs.readFileSync(asm, 'utf8'), /_main:/);
 });
 
 test('text listing preference does not affect SM execution output', t => {

@@ -49,7 +49,7 @@ func TestCLICompilesASTToExecutableInstructions(t *testing.T) {
 
 func TestCLIPreservesOutputOnInvalidAST(t *testing.T) {
 	for _, ast := range []string{`{write(1);}`, `{"write":null}`, `{"write":{"string":null}}`} {
-		for _, format := range []string{"json", "text"} {
+		for _, format := range []string{"json", "text", "arm64"} {
 			code := fixture(t, "program.json", ast)
 			target := fixture(t, "code.json", "preserved")
 			status, out, diagnostic := call("-code", code, "-output", target, "-format", format)
@@ -78,7 +78,7 @@ func TestCLIListing(t *testing.T) {
 	for _, format := range []string{"", "invalid", "TEXT"} {
 		status, stdout, diagnostic = call("-code", ast, "-format", format, "-output", target)
 		data, err = os.ReadFile(target)
-		if status != 1 || stdout != "" || !strings.Contains(diagnostic, "format must be json or text") || err != nil || string(data) != out {
+		if status != 1 || stdout != "" || !strings.Contains(diagnostic, "format must be json, text or arm64") || err != nil || string(data) != out {
 			t.Fatalf("invalid format %q: status=%d out=%q stderr=%q file=%q", format, status, stdout, diagnostic, data)
 		}
 	}
@@ -115,3 +115,19 @@ func TestCLIArgumentsAndIOErrors(t *testing.T) {
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, os.ErrPermission }
+
+func TestCLIARM64GlobalAccessFromNestedScope(t *testing.T) {
+	ast := fixture(t, "input.json", `{"scope":{"decls":[{"name":"x","spec":"var"}],"body":{"scope":{"decls":[],"body":{"assn":{"dst":"x","src":{"binop":"+","left":{"var":"x"},"right":{"const":3}}}}}}}}`)
+	status, asm, diagnostic := call("-code", ast, "-format", "arm64")
+	if status != 0 || diagnostic != "" || strings.Count(asm, "_l0_x: .long 0") != 1 ||
+		strings.Count(asm, "_l0_x@PAGEOFF") != 3 {
+		t.Fatalf("status=%d asm=%s diagnostic=%s", status, asm, diagnostic)
+	}
+	local := fixture(t, "local.json", `{"scope":{"decls":[{"name":"x","spec":"var"}],"body":{"scope":{"decls":[{"name":"x","spec":"var"}],"body":"skip"}}}}`)
+	target := fixture(t, "program.s", "preserved")
+	status, stdout, diagnostic := call("-code", local, "-format", "arm64", "-output", target)
+	data, err := os.ReadFile(target)
+	if status == 0 || stdout != "" || !strings.Contains(diagnostic, "unsupported location Loc") || err != nil || string(data) != "preserved" {
+		t.Fatalf("status=%d stdout=%q diagnostic=%q file=%q err=%v", status, stdout, diagnostic, data, err)
+	}
+}

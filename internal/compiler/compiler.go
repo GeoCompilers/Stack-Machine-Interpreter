@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"stack-machine-interpreter/internal/arm64"
 	"stack-machine-interpreter/internal/stackmachine"
 )
 
@@ -47,4 +48,12 @@ func CompileListing(programJSON []byte) ([]byte, error) {
 		return nil, err
 	}
 	return stackmachine.Listing(code)
+}
+
+func CompileARM64(programJSON []byte) ([]byte, error) {
+	code, err := Compile(programJSON)
+	if err != nil {
+		return nil, err
+	}
+	return arm64.Generate(code)
 }

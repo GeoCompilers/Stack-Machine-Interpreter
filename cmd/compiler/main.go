@@ -12,11 +12,11 @@ import (
 )
 
 const usage = `Usage:
-  compiler.exe -code "path_to_ast_json" [-format json|text] [-output "path_to_code"]
+  compiler.exe -code "path_to_ast_json" [-format json|text|arm64] [-output "path_to_code"]
   compiler.exe --help
 
-Without -output, the compiled stack machine instructions are written to stdout.
-The default format is json. Text shows instructions and stack depths after them.
+Without -output, the generated program is written to stdout.
+The default format is json. Text shows instructions and stack depths after them. ARM64 emits assembly for macOS.
 `
 
 func main() {
@@ -39,7 +39,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return report(stderr, fmt.Errorf("read AST: %w", err))
 	}
 	compile := compiler.Compile
-	if options.format == "text" {
+	switch options.format {
+	case "arm64":
+		compile = compiler.CompileARM64
+	case "text":
 		compile = compiler.CompileListing
 	}
 	program, err := compile(code)
@@ -71,12 +74,12 @@ func parseArgs(args []string) (compileOptions, error) {
 	flags.SetOutput(io.Discard)
 	code := flags.String("code", "", "path to JSON AST")
 	output := flags.String("output", "", "path to generated code or listing")
-	format := flags.String("format", "json", "output format: json or text")
+	format := flags.String("format", "json", "output format: json, text or arm64")
 	if err := flags.Parse(args); err != nil {
 		return compileOptions{}, err
 	}
 	if flags.NArg() != 0 {
-		return compileOptions{}, fmt.Errorf("provide -code FILE with optional -output FILE and -format json|text; see --help")
+		return compileOptions{}, fmt.Errorf("provide -code FILE with optional -output FILE and -format json|text|arm64; see --help")
 	}
 	if *code == "" {
 		return compileOptions{}, fmt.Errorf("code path must not be empty")
@@ -84,8 +87,8 @@ func parseArgs(args []string) (compileOptions, error) {
 	if *output != "" && filepath.Clean(*output) == "." {
 		return compileOptions{}, fmt.Errorf("output path must name a file")
 	}
-	if *format != "json" && *format != "text" {
-		return compileOptions{}, fmt.Errorf("format must be json or text")
+	if *format != "json" && *format != "text" && *format != "arm64" {
+		return compileOptions{}, fmt.Errorf("format must be json, text or arm64")
 	}
 	return compileOptions{code: *code, output: *output, format: *format}, nil
 }

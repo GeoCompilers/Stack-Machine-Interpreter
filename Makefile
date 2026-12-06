@@ -2,16 +2,19 @@ GO ?= go
 NODE ?= node
 GOFLAGS ?=
 FORMAT ?= json
+SHOW_SM ?= 0
+SM_CODE ?= code.l0
 REFERENCE_JS ?=
 
 override SOURCE := $(value SOURCE)
 override AST := $(value AST)
 override CODE := $(value CODE)
+override SM_CODE := $(value SM_CODE)
 override INPUT := $(value INPUT)
 override OUTPUT := $(value OUTPUT)
-export SOURCE AST CODE INPUT OUTPUT FORMAT REFERENCE_JS
+export SOURCE AST CODE SM_CODE INPUT OUTPUT FORMAT SHOW_SM REFERENCE_JS
 
-.PHONY: help test test-cases test-fixtures test-reference test-functions-reference test-workflow build build-compiler build-interpreter ast run compile run-sm reference-js
+.PHONY: help test test-cases test-fixtures test-reference test-functions-reference test-workflow build build-compiler build-interpreter ast run compile compile-arm run-sm reference-js
 
 help:
 	@echo 'make ast SOURCE=program.l0 [AST=program.json] - source -> reference -> JSON AST'
@@ -19,6 +22,9 @@ help:
 	@echo 'make run AST=program.json INPUT=input.txt [OUTPUT=result.txt] - execute an existing AST'
 	@echo 'make compile AST=program.json [CODE=code.json] - AST -> our compiler -> SM instructions'
 	@echo 'make compile AST=program.json FORMAT=text [CODE=listing.txt] - show instructions and stack depths'
+	@echo 'make compile SOURCE=program.l0 FORMAT=arm64 CODE=program.s [SHOW_SM=1] - emit assembly and optionally print the SM listing'
+	@echo 'make compile-arm - compile program.txt to program.s and save the SM listing to code.l0'
+	@echo 'make compile also saves the SM listing to code.l0 (override with SM_CODE=path)'
 	@echo 'make run-sm AST=program.json INPUT=input.txt [OUTPUT=result.txt] - AST -> our compiler -> SM execution'
 	@echo 'compile and run-sm also accept SOURCE=program.l0 instead of AST, using the reference parser'
 	@echo 'The pinned web parser downloads automatically on first source run'
@@ -61,7 +67,11 @@ ast:
 run: build-interpreter
 	@$(NODE) scripts/reference-ast.cjs run
 
-compile: build-compiler
+compile-arm: override FORMAT := arm64
+compile-arm: override SOURCE := $(if $(AST),$(SOURCE),$(or $(SOURCE),program.txt))
+compile-arm: override CODE := $(or $(CODE),program.s)
+
+compile compile-arm: build-compiler
 	@$(NODE) scripts/reference-ast.cjs compile
 
 run-sm: build-compiler build

@@ -78,11 +78,15 @@ function main() {
   const input = mode === 'compile' ? null : required('INPUT');
   if (input) fs.accessSync(input, fs.constants.R_OK);
   const format = mode === 'compile' ? process.env.FORMAT || 'json' : 'json';
-  if (!['json', 'text'].includes(format)) throw new Error('FORMAT must be json or text');
+  if (!['json', 'text', 'arm64'].includes(format)) throw new Error('FORMAT must be json, text or arm64');
   const target = mode === 'compile' ? process.env.CODE || (format === 'json' ? path.join(root, '.cache/program.sm.json') : null) : process.env.OUTPUT;
-  if (target && [source, ast, input].filter(Boolean).some(file => path.resolve(file) === path.resolve(target))) {
+  const listingPath = mode === 'compile' && process.env.SM_CODE;
+  const outputs = [target, listingPath].filter(Boolean).map(file => path.resolve(file));
+  if ([source, ast, input].some(file => file && outputs.includes(path.resolve(file)))) {
     throw new Error('Output must differ from SOURCE, AST and INPUT');
   }
+  const sharedOutput = outputs.length === 2 && outputs[0] === outputs[1];
+  if (sharedOutput && format !== 'text') throw new Error('SM_CODE and CODE must be different files');
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'l0-ast-'));
   try {
     const code = source ? path.join(directory, 'program.json') : ast;
@@ -96,8 +100,15 @@ function main() {
       const compiler = process.env.COMPILER || path.join(root, 'compiler.exe');
       const instructions = execute(compiler, ['-code', code, '-format', format]).stdout;
       if (mode === 'compile') {
+        let listing;
+        const printListing = process.env.SHOW_SM === '1' && (target || format !== 'text');
+        if (listingPath || printListing) {
+          listing = format === 'text' ? instructions : execute(compiler, ['-code', code, '-format', 'text']).stdout;
+        }
         if (target) saveFile(target, instructions);
-        else process.stdout.write(instructions);
+        if (listingPath && !sharedOutput) saveFile(listingPath, listing);
+        if (!target) process.stdout.write(instructions);
+        if (printListing) (target ? process.stdout : process.stderr).write(listing);
       } else {
         const smCode = path.join(directory, 'program.sm.json');
         fs.writeFileSync(smCode, instructions, {mode: 0o600});

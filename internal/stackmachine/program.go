@@ -186,3 +186,33 @@ func parseOperand(opcode string, data []byte) (instruction, error) {
 	}
 	return inst, nil
 }
+
+// VerifiedInstruction describes an instruction and the operand stack depth on entry.
+// Depth is -1 for unreachable instructions.
+type VerifiedInstruction struct {
+	Opcode   string
+	Operand  string
+	Value    int32
+	Location Location
+	Depth    int64
+}
+
+// Analyze decodes SM code and checks stack depths and variable accesses for code generation.
+func Analyze(code []byte) ([]VerifiedInstruction, error) {
+	machine, err := parseProgram(code)
+	if err != nil {
+		return nil, err
+	}
+	depths, err := machine.stackDepths()
+	if err != nil {
+		return nil, err
+	}
+	program := make([]VerifiedInstruction, len(machine.instructions))
+	for i, inst := range machine.instructions {
+		program[i] = VerifiedInstruction{
+			Opcode: inst.opcode, Operand: inst.operand, Value: inst.value,
+			Location: inst.location, Depth: depths[i],
+		}
+	}
+	return program, nil
+}
