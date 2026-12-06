@@ -1,6 +1,7 @@
 package arm64
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestGlobalSymbol(t *testing.T) {
@@ -19,6 +21,19 @@ func TestGlobalSymbol(t *testing.T) {
 	for name, want := range names {
 		if got := globalSymbol(name); got != want {
 			t.Errorf("symbol for %q = %s, want %s", name, got, want)
+		}
+	}
+}
+
+func TestBranchLabel(t *testing.T) {
+	for name, want := range map[string]symbol{
+		"L_while_cond_5": "L_while_cond_5", "L_else_3": "L_else_3",
+		"x0": `"x0"`, "loop / начало": `"loop / начало"`,
+		"_main": `"Lsm$_main"`, "_l0_x": `"Lsm$_l0_x"`, "Ldiv_7": `"Lsm$Ldiv_7"`,
+		"Lskip_7": `"Lsm$Lskip_7"`, "Lsm$7": "Lsm$7", "bad\nlabel": "Lsm$7",
+	} {
+		if got := branchLabel(name, 7); got != want {
+			t.Errorf("branchLabel(%q) = %q, want %q", name, got, want)
 		}
 	}
 }
@@ -40,13 +55,6 @@ func TestGenerateUsesOneGlobalAndStackSlots(t *testing.T) {
 // after it returns. This checks execution without adding I/O to the L0 subset.
 func runNative(t *testing.T, program []any, check string) error {
 	t.Helper()
-	if runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" {
-		t.Skip("requires native macOS ARM64")
-	}
-	clang, err := exec.LookPath("clang")
-	if err != nil {
-		t.Skip("requires clang")
-	}
 	code, err := json.Marshal(program)
 	if err != nil {
 		t.Fatal(err)
@@ -54,6 +62,18 @@ func runNative(t *testing.T, program []any, check string) error {
 	asm, err := Generate(code)
 	if err != nil {
 		t.Fatal(err)
+	}
+	return runAssembly(t, asm, check)
+}
+
+func runAssembly(t *testing.T, asm []byte, check string) error {
+	t.Helper()
+	if runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" {
+		t.Skip("requires native macOS ARM64")
+	}
+	clang, err := exec.LookPath("clang")
+	if err != nil {
+		t.Skip("requires clang")
 	}
 	dir := t.TempDir()
 	source := filepath.Join(dir, "program.s")
@@ -68,7 +88,9 @@ func runNative(t *testing.T, program []any, check string) error {
 	if output, err := exec.Command(clang, source, harness, "-o", binary).CombinedOutput(); err != nil {
 		t.Fatalf("clang: %v\n%s", err, output)
 	}
-	return exec.Command(binary).Run()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	return exec.CommandContext(ctx, binary).Run()
 }
 
 func TestNativeIntegerOperators(t *testing.T) {
@@ -106,4 +128,67 @@ func TestNativeDivisionByZero(t *testing.T) {
 			t.Fatalf("%s zero: expected exit status 1, got %v", op, err)
 		}
 	}
+}
+
+// Keep an accumulator live beneath the condition on both sides of each jump.
+// The backward jump loops for n=2 and n=1; JZ exits with 40+2+1 on the stack.
+func TestControlFlow(t *testing.T) {
+	code := []byte(`[
+		{"BEGIN":[0,0]}, {"CONST":2}, {"ST":{"Glob":"n"}}, {"CONST":40},
+		{"LABEL":"loop / начало"}, {"LD":{"Glob":"n"}}, {"JZ":"L_end_1"},
+		{"LD":{"Glob":"n"}}, {"BINOP":"+"},
+		{"LD":{"Glob":"n"}}, {"CONST":1}, {"BINOP":"-"}, {"ST":{"Glob":"n"}},
+		{"CONST":-1}, {"JNZ":"loop / начало"},
+		{"CONST":1}, {"BINOP":"+"},
+		{"LABEL":"L_end_1"}, {"CONST":0}, {"JNZ":"wrong"}, {"JMP":"L_save_2"},
+		{"LABEL":"wrong"}, {"CONST":1}, {"BINOP":"+"},
+		{"LABEL":"L_save_2"}, {"JMP":"_main"}, {"LABEL":"_main"},
+		{"LABEL":"also save"}, {"ST":{"Glob":"result"}}, "END"
+	]`)
+	asm, err := Generate(code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, branch := range []string{"cbz w9, L_end_1", "L_end_1:", `cbnz w9, "loop / начало"`, `"loop / начало":`, "b L_save_2", "L_save_2:"} {
+		if !strings.Contains(string(asm), branch) {
+			t.Fatalf("missing %q in assembly:\n%s", branch, asm)
+		}
+	}
+	t.Run("native", func(t *testing.T) {
+		check := `#include <assert.h>
+extern int l0_result, l0_n;
+__attribute__((destructor)) static void check(void) { assert(l0_result == 43 && l0_n == 0); }`
+		if err := runAssembly(t, asm, check); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestFarConditionalBranches(t *testing.T) {
+	var p assemblyProgram
+	const start, end symbol = "Lstart", "Lend"
+	p.bind(start)
+	p.emit(opMov, w9, immediate(0))
+	p.emit(opCbz, w9, end)
+	// If the forward branch falls through, the binary must report failure.
+	p.emit(opMov, w0, immediate(1))
+	p.emit(opRet)
+	// Pad the gap past the signed 19-bit instruction displacement.
+	for range 1 << 18 {
+		p.emit("nop")
+	}
+	p.bind(end)
+	p.emit(opCbnz, w9, start)
+	p.emit(opMov, w0, immediate(0))
+	p.emit(opRet)
+	p.expandLongBranches()
+	if p.instructions[1].opcode != opCbnz || p.instructions[4].opcode != opBr ||
+		p.instructions[len(p.instructions)-6].opcode != opCbz {
+		t.Fatal("expected long conditional branches in both directions")
+	}
+	t.Run("native", func(t *testing.T) {
+		if err := runAssembly(t, p.render(), ""); err != nil {
+			t.Fatal(err)
+		}
+	})
 }

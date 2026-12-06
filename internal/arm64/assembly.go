@@ -3,30 +3,32 @@ package arm64
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"stack-machine-interpreter/internal/stackmachine"
 )
 
 type emitter struct {
-	strings.Builder
+	assemblyProgram
 	frameBytes int64
 }
 
-// Generate translates a verified, straight-line integer main program.
 func Generate(code []byte) ([]byte, error) {
 	program, err := stackmachine.Analyze(code)
 	if err != nil {
 		return nil, err
 	}
 	var maxDepth int64
-	for _, inst := range program {
+	labels := make(map[string]symbol)
+	for i, inst := range program {
 		maxDepth = max(maxDepth, inst.Depth)
+		if inst.Opcode == "LABEL" {
+			labels[inst.Operand] = branchLabel(inst.Operand, i)
+		}
 	}
 	out := emitter{frameBytes: (maxDepth*4 + 15) &^ 15}
-	out.WriteString(".text\n.globl _main\n.p2align 2\n_main:\n")
-	var data strings.Builder
-	globals := make(map[string]string)
+	globals := make(map[string]symbol)
 	for i, inst := range program {
 		if inst.Depth < 0 {
 			continue
@@ -36,33 +38,43 @@ func Generate(code []byte) ([]byte, error) {
 			if i != 0 {
 				return nil, fmt.Errorf("arm64: instruction %d: functions are unsupported", i)
 			}
-			out.adjustFrame("sub")
+			out.adjustFrame(opSub)
 		case "END":
-			out.WriteString("    mov w0, #0\n")
-			out.adjustFrame("add")
-			out.WriteString("    ret\n")
+			out.exit(0)
 		case "CONST":
-			out.immediate("w9", uint64(uint32(inst.Value)))
-			out.slot("str", "w9", inst.Depth)
+			out.loadImmediate(w9, uint64(uint32(inst.Value)))
+			out.slot(opStr, w9, inst.Depth)
 		case "LD", "ST":
 			if inst.Location.Kind != "Glob" {
 				return nil, fmt.Errorf("arm64: instruction %d: unsupported location %s", i, inst.Location.Kind)
 			}
 			name := inst.Location.Name
-			symbol, exists := globals[name]
+			label, exists := globals[name]
 			if !exists {
-				symbol = globalSymbol(name)
-				globals[name] = symbol
-				fmt.Fprintf(&data, ".globl %s\n%s: .long 0\n", symbol, symbol)
+				label = symbol(globalSymbol(name))
+				globals[name] = label
+				out.globals = append(out.globals, label)
 			}
-			fmt.Fprintf(&out, "    adrp x10, %s@PAGE\n", symbol)
+			out.emit(opAdrp, x10, page(label))
+			global := address{x10, pageOffset(label)}
 			if inst.Opcode == "LD" {
-				fmt.Fprintf(&out, "    ldr w9, [x10, %s@PAGEOFF]\n", symbol)
-				out.slot("str", "w9", inst.Depth)
+				out.emit(opLdr, w9, global)
+				out.slot(opStr, w9, inst.Depth)
 			} else {
-				out.slot("ldr", "w9", inst.Depth-1)
-				fmt.Fprintf(&out, "    str w9, [x10, %s@PAGEOFF]\n", symbol)
+				out.slot(opLdr, w9, inst.Depth-1)
+				out.emit(opStr, w9, global)
 			}
+		case "LABEL":
+			out.bind(labels[inst.Operand])
+		case "JMP":
+			out.emit(opB, labels[inst.Operand])
+		case "JZ", "JNZ":
+			out.slot(opLdr, w9, inst.Depth-1)
+			op := opCbz
+			if inst.Opcode == "JNZ" {
+				op = opCbnz
+			}
+			out.emit(op, w9, labels[inst.Operand])
 		case "BINOP":
 			if err := out.binary(inst.Operand, inst.Depth); err != nil {
 				return nil, err
@@ -71,14 +83,27 @@ func Generate(code []byte) ([]byte, error) {
 			return nil, fmt.Errorf("arm64: instruction %d: unsupported opcode %s", i, inst.Opcode)
 		}
 	}
-	if data.Len() > 0 {
-		out.WriteString("\n.data\n.p2align 2\n")
-		out.WriteString(data.String())
-	}
-	return []byte(out.String()), nil
+	out.expandLongBranches()
+	return out.render(), nil
 }
 
-// Escape each non-alphanumeric byte, including the escape marker itself.
+var plainLocalLabel = regexp.MustCompile(`^L[A-Za-z0-9_]*$`)
+var quotableLabel = regexp.MustCompile(`^[\pL\pN_ /.-]+$`)
+
+func branchLabel(name string, index int) symbol {
+	if !quotableLabel.MatchString(name) {
+		return symbol(fmt.Sprintf("Lsm$%d", index))
+	}
+	if strings.HasPrefix(name, "_") || strings.HasPrefix(name, "Ldiv_") ||
+		strings.HasPrefix(name, "Lskip_") || strings.HasPrefix(name, "ltmp") || name == "." {
+		name = "Lsm$" + name
+	}
+	if plainLocalLabel.MatchString(name) {
+		return symbol(name)
+	}
+	return symbol(`"` + name + `"`)
+}
+
 func globalSymbol(name string) string {
 	var symbol strings.Builder
 	symbol.WriteString("_l0_")
@@ -93,67 +118,82 @@ func globalSymbol(name string) string {
 	return symbol.String()
 }
 
-func (out *emitter) immediate(reg string, value uint64) {
-	fmt.Fprintf(out, "    movz %s, #%d\n", reg, value&0xffff)
+func (out *emitter) loadImmediate(reg register, value uint64) {
+	out.emit(opMovz, reg, immediate(value&0xffff))
 	for shift := 16; value>>shift != 0; shift += 16 {
 		if part := (value >> shift) & 0xffff; part != 0 {
-			fmt.Fprintf(out, "    movk %s, #%d, lsl #%d\n", reg, part, shift)
+			out.emit(opMovk, reg, immediate(part), leftShift(shift))
 		}
 	}
 }
 
-func (out *emitter) adjustFrame(op string) {
+func (out *emitter) adjustFrame(op opcode) {
 	switch {
 	case out.frameBytes == 0:
 	case out.frameBytes <= 4095:
-		fmt.Fprintf(out, "    %s sp, sp, #%d\n", op, out.frameBytes)
+		out.emit(op, sp, sp, immediate(out.frameBytes))
 	default:
-		out.immediate("x11", uint64(out.frameBytes))
-		fmt.Fprintf(out, "    %s sp, sp, x11\n", op)
+		out.loadImmediate(x11, uint64(out.frameBytes))
+		out.emit(op, sp, sp, x11)
 	}
 }
 
-func (out *emitter) slot(op, reg string, index int64) {
+func (out *emitter) exit(status immediate) {
+	out.emit(opMov, w0, status)
+	out.adjustFrame(opAdd)
+	out.emit(opRet)
+}
+
+func (out *emitter) slot(op opcode, reg register, index int64) {
 	if index <= 4095 { // LDR/STR encode a 12-bit index scaled by the operand size.
-		fmt.Fprintf(out, "    %s %s, [sp, #%d]\n", op, reg, index*4)
+		out.emit(op, reg, address{sp, immediate(index * 4)})
 		return
 	}
-	out.immediate("x11", uint64(index*4))
-	fmt.Fprintf(out, "    %s %s, [sp, x11]\n", op, reg)
+	out.loadImmediate(x11, uint64(index*4))
+	out.emit(op, reg, address{sp, x11})
 }
 
 func (out *emitter) binary(op string, depth int64) error {
 	left := depth - 2
-	out.slot("ldr", "w9", left)
-	out.slot("ldr", "w10", depth-1)
+	out.slot(opLdr, w9, left)
+	out.slot(opLdr, w10, depth-1)
 	switch op {
 	case "+":
-		out.WriteString("    add w9, w9, w10\n")
+		out.emit(opAdd, w9, w9, w10)
 	case "-":
-		out.WriteString("    sub w9, w9, w10\n")
+		out.emit(opSub, w9, w9, w10)
 	case "*":
-		out.WriteString("    mul w9, w9, w10\n")
+		out.emit(opMul, w9, w9, w10)
 	case "/", "%":
-		// ARM division by zero would silently produce zero.
-		out.WriteString("    cbnz w10, 1f\n    mov w0, #1\n")
-		out.adjustFrame("add")
-		out.WriteString("    ret\n1:\n    sdiv w9, w9, w10\n")
+		// ARM division by zero would silently produce zero
+		nonzero := symbol(fmt.Sprintf("Ldiv_%d", len(out.instructions)))
+		out.emit(opCbnz, w10, nonzero)
+		out.exit(1)
+		out.bind(nonzero)
+		out.emit(opSdiv, w9, w9, w10)
 		if op == "%" {
-			// Remainder = dividend - quotient * divisor. Reuse the saved dividend.
-			out.WriteString("    mul w10, w9, w10\n")
-			out.slot("ldr", "w9", left)
-			out.WriteString("    sub w9, w9, w10\n")
+			// Remainder = dividend - quotient * divisor
+			out.emit(opMul, w10, w9, w10)
+			out.slot(opLdr, w9, left)
+			out.emit(opSub, w9, w9, w10)
 		}
 	case "==", "!=", "<", "<=", ">", ">=":
-		conditions := map[string]string{"==": "eq", "!=": "ne", "<": "lt", "<=": "le", ">": "gt", ">=": "ge"}
-		fmt.Fprintf(out, "    cmp w9, w10\n    cset w9, %s\n", conditions[op])
+		conditions := map[string]condition{"==": "eq", "!=": "ne", "<": "lt", "<=": "le", ">": "gt", ">=": "ge"}
+		out.emit(opCmp, w9, w10)
+		out.emit(opCset, w9, conditions[op])
 	case "&&":
-		out.WriteString("    cmp w9, #0\n    cset w9, ne\n    cmp w10, #0\n    cset w10, ne\n    and w9, w9, w10\n")
+		out.emit(opCmp, w9, immediate(0))
+		out.emit(opCset, w9, condition("ne"))
+		out.emit(opCmp, w10, immediate(0))
+		out.emit(opCset, w10, condition("ne"))
+		out.emit(opAnd, w9, w9, w10)
 	case "!!":
-		out.WriteString("    orr w9, w9, w10\n    cmp w9, #0\n    cset w9, ne\n")
+		out.emit(opOrr, w9, w9, w10)
+		out.emit(opCmp, w9, immediate(0))
+		out.emit(opCset, w9, condition("ne"))
 	default:
 		return fmt.Errorf("arm64: unsupported BINOP %q", op)
 	}
-	out.slot("str", "w9", left)
+	out.slot(opStr, w9, left)
 	return nil
 }
